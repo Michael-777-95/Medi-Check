@@ -1,0 +1,27 @@
+name: MediCheck
+options:
+  bundleIdPrefix: ch.wachter
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  MediCheck:
+    type: application
+    platform: iOS
+    sources:
+      - MediCheck
+    scheme: {}
+    settings:
+      base:
+        PRODUCT_NAME: MediCheck
+        PRODUCT_BUNDLE_IDENTIFIER: ch.wachter.medicheck
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Medi-Check
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.medical
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic

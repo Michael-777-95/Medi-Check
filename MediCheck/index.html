@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Medi-Check CH</title>
+<meta name="claude:search" content="Blau-weisse Medikamenten-App im iOS-Stil mit grün-weissem Pillen-Logo für in der Schweiz zugelassene Wirkstoffe: Wechselwirkungs-Check für mehrere Medikamente, Medi-Index von A bis Z, Kategorien nach ATC, Wechselwirkungs-Index nach Schweregrad, KI-Chat mit Quellen. Jede Interaktion mit Mechanismus, Massnahme und Referenzen. Ähnlich einem Drugs.com Interaction Checker.">
+<link rel="icon" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Medi-Check">
+<meta name="theme-color" content="#0a5cff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, trustworthy – an iPhone app a pharmacist would actually use; blue and white
+   IDEA: the medicine box + iOS Settings-style grouped lists
+   PICTURE: the working check itself; each drug gets a drawn box + dosage form
+   COLOUR: iOS grouped grey, white cards, system blue tint; severity red/orange/yellow/grey
+   TYPE: SF Pro via system stack, Inter fallback; large titles 34px; LAYOUT: tab bar, nav, sheets */
+:root{color-scheme:light dark;--bg:light-dark(#f1f5ff,#050e22);--card:light-dark(#fff,#0d1b36);--card2:light-dark(#e6eefc,#152848);--ink:light-dark(#0a1630,#f2f6ff);--mut:light-dark(#5a6a8a,#93a3c4);--sep:light-dark(#d3ddf0,#22355c);--tint:light-dark(#0a5cff,#5b95ff);--blue:#0a5cff;--blue2:#0040c9;--red:light-dark(#d70015,#ff453a);--ora:light-dark(#c93400,#ff9f0a);--yel:light-dark(#a05a00,#ffd60a);--gry:light-dark(#636366,#8e8e93);--bar:light-dark(rgba(255,255,255,.9),rgba(5,14,34,.9))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:var(--tint);text-decoration:none}button{font:inherit;color:inherit}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="pg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe08a"/><stop offset="1" stop-color="#1fa04a"/></linearGradient><linearGradient id="pw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dfe6f2"/></linearGradient><clipPath id="pc"><rect x="6" y="22" width="52" height="20" rx="10"/></clipPath>
+<symbol id="pill" viewBox="0 0 64 64"><g transform="rotate(-35 32 32)"><g clip-path="url(#pc)"><rect x="6" y="22" width="26" height="20" fill="url(#pg)"/><rect x="32" y="22" width="26" height="20" fill="url(#pw)"/><rect x="10" y="25" width="40" height="4" rx="2" fill="#fff" opacity=".55"/></g><rect x="6" y="22" width="52" height="20" rx="10" fill="none" stroke="rgba(0,30,90,.18)" stroke-width="1"/><path d="M32 22v20" stroke="rgba(0,30,90,.15)" stroke-width="1"/></g></symbol></defs></svg>
+<style>
+.app{max-width:760px;margin:0 auto;padding:0 0 calc(96px + env(safe-area-inset-bottom))}
+.nav{padding-top:calc(16px + env(safe-area-inset-top))}
+.nav{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px 20px 18px;background:linear-gradient(160deg,var(--blue),var(--blue2));color:#fff;border-radius:0 0 22px 22px;margin-bottom:10px}
+.nav .ib{color:#fff}.logo{display:flex;align-items:center;gap:12px}.logo svg{width:46px;height:46px;flex:none;filter:drop-shadow(0 3px 6px rgba(0,0,30,.3))}
+.nav h1{font-size:34px;line-height:1.1;font-weight:700;letter-spacing:.2px;margin:0}
+.nav small{display:block;color:rgba(255,255,255,.78);font-size:15px;margin-bottom:2px}
+.ib{border:0;background:none;padding:8px;min-width:44px;min-height:44px;color:var(--tint);border-radius:22px;cursor:pointer}
+.ib svg{width:26px;height:26px}
+.search{margin:8px 16px;position:relative}
+.search input{width:100%;font-size:17px;border:1px solid var(--sep);border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px 9px 34px;outline:none}
+.search input:focus{box-shadow:0 0 0 3px light-dark(#b3d4ff,#0a3d7a)}
+.search svg{position:absolute;left:10px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--mut)}
+.sec{margin:22px 16px 0}
+.sh{font-size:13px;text-transform:uppercase;color:var(--mut);margin:0 16px 7px;letter-spacing:.2px}
+.sf{font-size:13px;color:var(--mut);margin:7px 16px 0;line-height:1.35}
+.grp{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:48px;width:100%;border:0;background:none;text-align:left;cursor:pointer;position:relative}
+.row+.row::before{content:"";position:absolute;top:0;right:0;left:64px;border-top:.5px solid var(--sep)}
+.row.plain+.row.plain::before{left:16px}
+.row:active{background:var(--card2)}
+.row .t{flex:1}.row .t b{display:block;font-weight:500;font-size:17px}.row .t span{display:block;color:var(--mut);font-size:14px;line-height:1.3}
+.chev{width:9px;height:14px;color:var(--sep);flex:none}
+.ico{width:38px;height:38px;border-radius:9px;flex:none;display:grid;place-items:center}
+.ico svg{width:36px;height:36px}
+.seg{display:flex;background:var(--card2);border-radius:9px;padding:2px;margin:6px 16px}
+.seg button{flex:1;border:0;background:none;padding:7px 4px;font-size:13px;font-weight:500;border-radius:7px;cursor:pointer;min-height:32px;white-space:nowrap}
+.seg button[aria-pressed=true]{color:#fff;background:var(--blue);box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.badge{font-size:12px;font-weight:600;padding:3px 8px;border-radius:20px;white-space:nowrap;flex:none}
+.s3{background:light-dark(#ffe5e7,#4a0d12);color:var(--red)}.s2{background:light-dark(#ffeedd,#4a2a06);color:var(--ora)}.s1{background:light-dark(#fff6cc,#3d3405);color:var(--yel)}.s0{background:var(--card2);color:var(--gry)}
+.btn{border:0;border-radius:12px;background:var(--tint);color:#fff;font-weight:600;padding:13px 16px;min-height:48px;width:100%;cursor:pointer}
+.btn.sec2{background:var(--card2);color:var(--tint)}
+.hide{display:none!important}
+</style>
+
+<div class="app">
+
+<!-- ============ CHECK ============ -->
+<style>
+.sugg{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;background:var(--card);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.18);max-height:340px;overflow:auto}
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 16px 0}
+.sum div{background:var(--card);border-radius:12px;padding:10px 8px;text-align:center}
+.sum b{display:block;font-size:26px;font-weight:700;line-height:1.1}
+.sum span{font-size:12px;color:var(--mut)}
+.ix{background:var(--card);border-radius:12px;margin-top:10px;overflow:hidden}
+.ix summary{list-style:none;display:flex;gap:10px;align-items:flex-start;padding:13px 14px;cursor:pointer}
+.ix summary::-webkit-details-marker{display:none}
+.ix .bar{width:4px;align-self:stretch;border-radius:3px;flex:none}
+.ix h3{margin:0;font-size:16px;font-weight:600}.ix .pr{font-size:14px;color:var(--mut);margin-top:2px}
+.ixb{padding:0 14px 14px 28px;font-size:15px}
+.ixb p{margin:8px 0}.ixb .lab{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;display:block;margin-top:10px}
+.refs{margin:6px 0 0;padding-left:20px;font-size:14px}.refs li{margin:3px 0}
+.empty{padding:28px 20px;text-align:center;color:var(--mut);font-size:15px}
+.empty svg{width:64px;height:64px;display:block;margin:0 auto 8px}
+.note{font-size:12px;color:var(--mut);margin:6px 16px 0}
+.rm{border:0;background:none;color:var(--red);min-width:44px;min-height:44px;cursor:pointer;flex:none}
+</style>
+<section id="v-check">
+  <div class="nav"><div class="logo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#pill"/></svg><div><small id="dateL"></small><h1>Medi-Check</h1></div></div>
+    <button class="ib" data-open="quellen" aria-label="Quellen und Hinweise"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.5" stroke-linecap="round"/></svg></button></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5" stroke-linecap="round"/></svg>
+    <input id="addIn" type="search" placeholder="Wirkstoff oder Marke hinzufügen" autocomplete="off" aria-label="Medikament hinzufügen">
+    <div id="sugg" class="sugg hide" role="listbox"></div></div>
+  <div class="sec"><div class="sh" id="medsH">Meine Medikamente</div><div class="grp" id="meds"></div>
+    <div class="sf" id="sampleL"></div></div>
+  <div class="sum" id="sum"></div>
+  <div class="sec" id="resW"><div class="sh">Wechselwirkungen</div><div id="res"></div></div>
+  <p class="note">Hilfsmittel, kein Ersatz für Fachinformation, Ärztin/Arzt oder Apotheke. Kein Eintrag heisst nicht, dass sicher keine Wechselwirkung besteht.</p>
+</section>
+
+<!-- ============ MEDI-INDEX ============ -->
+<style>
+.letter{position:sticky;top:0;z-index:3;background:var(--bg);font-size:15px;font-weight:600;padding:8px 16px 5px;color:var(--mut)}
+.az{display:flex;gap:2px;padding:4px 12px;flex-wrap:nowrap}
+.az a{flex:none;min-width:30px;padding:6px 0;text-align:center;font-size:14px;font-weight:600}
+</style>
+<section id="v-medis" class="hide">
+  <div class="nav"><div><small>Medi-Index</small><h1>Medikamente</h1></div></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5" stroke-linecap="round"/></svg><input id="medQ" type="search" placeholder="Wirkstoff, Marke, ATC oder Klasse" aria-label="Medikamente durchsuchen"></div>
+  <div class="az scroll" id="az"></div>
+  <div id="medList"></div>
+</section>
+
+<!-- ============ KATEGORIEN ============ -->
+<style>
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 16px}
+.cat{border:0;border-radius:16px;padding:14px;text-align:left;color:#fff;min-height:118px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;position:relative;overflow:hidden}
+.cat svg{width:34px;height:34px}
+.cat b{font-size:17px;line-height:1.2;font-weight:600}.cat span{font-size:13px;opacity:.88}
+.cat::after{content:"";position:absolute;right:-30px;bottom:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
+@media(min-width:620px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.back{position:relative;z-index:2;margin:calc(4px + env(safe-area-inset-top)) 0 -6px;display:flex;align-items:center;gap:4px;border:0;background:none;color:var(--tint);font-size:17px;padding:10px 12px;min-height:44px;cursor:pointer}
+</style>
+<section id="v-kategorien" class="hide">
+  <div id="catHome"><div class="nav"><div><small>Nach ATC-Hauptgruppe</small><h1>Kategorien</h1></div></div><div class="cats" id="cats"></div></div>
+  <div id="catDet" class="hide"><button class="back" id="catBack"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M10 2 2 10l8 8" stroke-linecap="round" stroke-linejoin="round"/></svg>Kategorien</button>
+    <div class="nav"><h1 id="catT"></h1></div><div id="catList"></div></div>
+</section>
+
+<!-- ============ WW-INDEX ============ -->
+<section id="v-wechselwirkungen" class="hide">
+  <div class="nav"><div><small>Wechselwirkungs-Index</small><h1>Interaktionen</h1></div></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5" stroke-linecap="round"/></svg><input id="wwQ" type="search" placeholder="Wirkstoff oder Mechanismus, z.B. QT" aria-label="Wechselwirkungen durchsuchen"></div>
+  <div class="seg" id="wwSeg"><button data-s="-1" aria-pressed="true">Alle</button><button data-s="3" aria-pressed="false">Kontra</button><button data-s="2" aria-pressed="false">Schwer</button><button data-s="1" aria-pressed="false">Mittel</button><button data-s="0" aria-pressed="false">Gering</button></div>
+  <div class="sf" id="wwCount" style="margin-bottom:8px"></div>
+  <div class="sec" style="margin-top:6px"><div class="grp" id="wwList"></div></div>
+  <div class="sec"><button class="btn sec2 hide" id="wwMore">Weitere laden</button></div>
+</section>
+
+<!-- ============ CHAT ============ -->
+<style>
+#v-chat .msgs{padding:8px 14px;display:flex;flex-direction:column;gap:8px}
+.bub{max-width:86%;padding:9px 13px;border-radius:19px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+.bub.u{align-self:flex-end;background:var(--tint);color:#fff;border-bottom-right-radius:6px}
+.bub.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:6px}
+.bub.a p{margin:0 0 8px}.bub.a p:last-child{margin:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:4px 14px 10px}
+.chip{border:0;background:var(--card);color:var(--tint);border-radius:18px;padding:8px 13px;font-size:15px;cursor:pointer;min-height:40px;text-align:left}
+.comp{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:30;padding:8px 12px;background:var(--bar);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:.5px solid var(--sep)}
+.comp form{max-width:736px;margin:0 auto;display:flex;gap:8px;align-items:flex-end}
+.comp textarea{flex:1;resize:none;font:16px/1.35 inherit;font-family:inherit;border:.5px solid var(--sep);border-radius:20px;padding:9px 14px;background:var(--card);color:var(--ink);max-height:120px;outline:none}
+.send{border:0;width:36px;height:36px;border-radius:50%;background:var(--tint);color:#fff;flex:none;cursor:pointer;display:grid;place-items:center;margin-bottom:3px}
+.send:disabled{opacity:.4}
+</style>
+<section id="v-chat" class="hide">
+  <div class="nav"><div><small>Fragen mit Quellen</small><h1>Chat</h1></div>
+   <button class="ib" id="chatClr" aria-label="Chat leeren"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13" stroke-linejoin="round"/></svg></button></div>
+  <div class="msgs" id="msgs"><div class="bub a"><p>Hallo! Ich beantworte Fragen zu Medikamenten und Wechselwirkungen. Dafür nutze ich die Datenbank dieser App und nenne die Quellen. Ich ersetze keine ärztliche oder pharmazeutische Beratung.</p></div></div>
+  <div class="chips" id="chips"></div>
+  <p class="note hide" id="chatNA">Der KI-Chat ist in dieser Ansicht nicht verfügbar. Öffne die App über claude.ai, um ihn zu nutzen.</p>
+  <div class="comp hide" id="comp"><form id="chatF"><textarea id="chatIn" rows="1" placeholder="Frage stellen…" aria-label="Frage"></textarea><button class="send" id="sendB" aria-label="Senden"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M8 13V3M3.5 7.5 8 3l4.5 4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></form></div>
+  <div style="height:70px"></div>
+</section>
+
+<!-- ============ QUELLEN ============ -->
+<section id="v-quellen" class="hide">
+  <button class="back" data-go="check"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M10 2 2 10l8 8" stroke-linecap="round" stroke-linejoin="round"/></svg>Check</button>
+  <div class="nav"><h1>Quellen &amp; Hinweise</h1></div>
+  <div class="sec"><div class="sh">Über die Daten</div><div class="grp" style="padding:12px 16px;font-size:15px">
+   <p style="margin:0 0 8px">Die Kernliste umfasst <b id="nDrugs"></b> häufig verwendete, in der Schweiz zugelassene Wirkstoffe (Stand der Zusammenstellung: Dezember 2026) sowie Alkohol und Grapefruit. Wechselwirkungen entstehen aus pharmakologischen Regeln (Enzyme, Transporter, additive Effekte) und aus einzeln hinterlegten Kombinationen. Jede Wechselwirkung nennt ihre Quellen.</p>
+   <p style="margin:0 0 8px">Die Schweregrade entsprechen ungefähr denen von Drugs.com: <i>Kontraindiziert</i> und <i>Schwer</i> ≈ Major, <i>Mittel</i> ≈ Moderate, <i>Gering</i> ≈ Minor. Die Texte sind eigenständig verfasst; Drugs.com ist für jeden Wirkstoff verlinkt.</p>
+   <p style="margin:0 0 8px"><b>Medi-Check CH</b> – eine App von Michael Wachter.</p>
+   <p style="margin:0">Massgeblich ist immer die aktuelle Fachinformation von Swissmedic (AIPS). Ob ein Präparat in der Schweiz zugelassen ist und welche Packungen es gibt, siehst du auf Compendium.ch. Die Bilder sind Symbolbilder, keine echten Packungen.</p></div></div>
+  <div class="sec"><div class="sh">Referenzen</div><div class="grp" id="refList"></div></div>
+  <div style="height:20px"></div>
+</section>
+
+</div>
+
+<!-- ============ SHEET + TABBAR ============ -->
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;max-width:760px;margin:0 auto;background:var(--bg);border-radius:14px 14px 0 0;max-height:90vh;overflow:auto;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.sheet.on{transform:none}
+.grab{width:36px;height:5px;border-radius:3px;background:var(--sep);margin:7px auto 0}
+.shd{display:flex;justify-content:flex-end;padding:0 8px}
+.hero{display:flex;justify-content:center;padding:4px 16px 0}
+.hero svg{width:min(100%,380px);height:auto}
+.shT{text-align:center;padding:4px 20px 0}.shT h2{margin:0;font-size:28px;line-height:1.15;font-weight:700}.shT p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.kv .row{cursor:default}.kv .row .t span{font-size:13px}.kv .row .v{color:var(--mut);text-align:right;font-size:15px;max-width:62%}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bar);backdrop-filter:blur(20px) saturate(1.8);-webkit-backdrop-filter:blur(20px) saturate(1.8);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar nav{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0 5px;color:var(--gry);font-size:10px;font-weight:500;min-height:54px}
+.tabbar a svg{width:26px;height:26px}
+.tabbar a[aria-current=page]{color:var(--tint)}
+.cnt{position:absolute;left:18px;top:-4px;background:var(--red);color:#fff;font-size:11px;font-weight:600;border-radius:9px;padding:0 5px;line-height:17px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="grab"></div><div class="shd"><button class="ib" id="shX" aria-label="Schliessen" style="color:var(--mut)"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="11" opacity=".18"/><path d="m8.5 8.5 7 7m0-7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button></div><div id="shB"></div></div>
+
+<div class="tabbar"><nav>
+ <a href="#check" data-t="check"><span style="position:relative"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3.5" y="10" width="21" height="8" rx="4" transform="rotate(-45 14 14)"/><path d="m10.2 10.2 7.6 7.6"/></svg><span class="cnt hide" id="tabCnt"></span></span>Check</a>
+ <a href="#medis" data-t="medis"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M10 7.5h13M10 14h13M10 20.5h13"/><circle cx="5.5" cy="7.5" r="1.2" fill="currentColor"/><circle cx="5.5" cy="14" r="1.2" fill="currentColor"/><circle cx="5.5" cy="20.5" r="1.2" fill="currentColor"/></svg>Medi-Index</a>
+ <a href="#kategorien" data-t="kategorien"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="8.5" height="8.5" rx="2.2"/><rect x="15.5" y="4" width="8.5" height="8.5" rx="2.2"/><rect x="4" y="15.5" width="8.5" height="8.5" rx="2.2"/><rect x="15.5" y="15.5" width="8.5" height="8.5" rx="2.2"/></svg>Kategorien</a>
+ <a href="#wechselwirkungen" data-t="wechselwirkungen"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M14 4 25 23H3Z"/><path d="M14 11v6M14 19.6v.4" stroke-linecap="round"/></svg>WW-Index</a>
+ <a href="#chat" data-t="chat"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 6.5h18a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H12l-5 4v-4H5A1.5 1.5 0 0 1 3.5 18V8A1.5 1.5 0 0 1 5 6.5Z"/></svg>Chat</a>
+</nav></div>
+
+<script>
+{
+/* ---------------- DATEN ----------------
+id|Name|Marken (CH)|ATC|Klasse|Indikation|Tags|DrugsCom(1=Seite)|Form
+Form: T Tablette, K Kapsel, I Injektion/Pen, S Spray/Inhalator, P Pflaster, L Lösung, G Granulat/Beutel, N Nahrungs-/Genussmittel */
+const RAW=`apixaban|Apixaban|Eliquis|B01AF02|DOAK (Faktor-Xa-Hemmer)|Schlaganfallprophylaxe bei Vorhofflimmern, Thrombose, Lungenembolie|anticoag doac 3A4s|1|T
+rivaroxaban|Rivaroxaban|Xarelto|B01AF01|DOAK (Faktor-Xa-Hemmer)|Vorhofflimmern, Thrombose, Lungenembolie, KHK/pAVK (niedrig dosiert)|anticoag doac 3A4s|1|T
+edoxaban|Edoxaban|Lixiana|B01AF03|DOAK (Faktor-Xa-Hemmer)|Vorhofflimmern, Thrombose, Lungenembolie|anticoag doac|1|T
+dabigatran|Dabigatran|Pradaxa|B01AE07|DOAK (Thrombinhemmer)|Vorhofflimmern, Thrombose, Lungenembolie|anticoag doac|1|K
+phenprocoumon|Phenprocoumon|Marcoumar|B01AA04|Vitamin-K-Antagonist|Vorhofflimmern, Thrombose, mechanische Herzklappen|anticoag vka|0|T
+acenocoumarol|Acenocoumarol|Sintrom|B01AA07|Vitamin-K-Antagonist|Vorhofflimmern, Thrombose, mechanische Herzklappen|anticoag vka|0|T
+enoxaparin|Enoxaparin|Clexane|B01AB05|Niedermolekulares Heparin|Thromboseprophylaxe und -therapie|anticoag|1|I
+aspirin|Acetylsalicylsäure 100 mg|Aspirin Cardio, ASS Cardio|B01AC06|Thrombozytenaggregationshemmer|Sekundärprophylaxe nach Herzinfarkt oder Schlaganfall|antipl ass|1|T
+clopidogrel|Clopidogrel|Plavix|B01AC04|P2Y12-Hemmer|Nach Herzinfarkt, Stent, Schlaganfall, pAVK|antipl 2C19pro|1|T
+prasugrel|Prasugrel|Efient|B01AC22|P2Y12-Hemmer|Akutes Koronarsyndrom mit PCI|antipl|1|T
+ticagrelor|Ticagrelor|Brilique|B01AC24|P2Y12-Hemmer|Akutes Koronarsyndrom, nach Herzinfarkt|antipl 3A4ci 3A4s crit|1|T
+ferrous-sulfate|Eisen (oral)|Maltofer, Ferro Sanol|B03AA|Eisenpräparat|Eisenmangel|polyv|0|T
+amiodarone|Amiodaron|Cordarone|C01BD01|Antiarrhythmikum Klasse III|Vorhofflimmern, ventrikuläre Rhythmusstörungen|QT brady 3A4i_m pgpi vkai_s|1|T
+dronedarone|Dronedaron|Multaq|C01BD07|Antiarrhythmikum Klasse III|Vorhofflimmern (Rhythmuserhalt)|QT brady 3A4i_m pgpi|1|T
+flecainide|Flecainid|Tambocor|C01BC04|Antiarrhythmikum Klasse Ic|Vorhofflimmern ohne strukturelle Herzkrankheit|2D6s|1|T
+digoxin|Digoxin|Digoxin Sandoz|C01AA05|Herzglykosid|Frequenzkontrolle bei Vorhofflimmern, Herzinsuffizienz|dig brady|1|T
+ivabradine|Ivabradin|Procoralan|C01EB17|If-Kanal-Hemmer|Herzinsuffizienz, stabile Angina pectoris|brady 3A4ci 3A4s 3A4ms|1|T
+isosorbide-mononitrate|Isosorbidmononitrat|Corangin, Imazin|C01DA14|Nitrat|Angina pectoris (Prophylaxe)|nitrate|0|T
+nitroglycerin|Nitroglycerin|Nitroglycerin Streuli, Deponit|C01DA02|Nitrat|Angina-pectoris-Anfall|nitrate|1|S
+molsidomine|Molsidomin|Corvaton|C01DX12|NO-Donator|Angina pectoris|nitrate|0|T
+sotalol|Sotalol|Sotalex|C07AA07|Betablocker mit Klasse-III-Wirkung|Rhythmusstörungen|QT bb brady bbns|1|T
+metoprolol|Metoprolol|Beloc Zok|C07AB02|Betablocker (β1-selektiv)|Hypertonie, KHK, Herzinsuffizienz, Rhythmusstörungen|bb brady 2D6s|1|T
+bisoprolol|Bisoprolol|Concor|C07AB07|Betablocker (β1-selektiv)|Hypertonie, KHK, Herzinsuffizienz|bb brady|1|T
+nebivolol|Nebivolol|Nebilet|C07AB12|Betablocker (β1-selektiv)|Hypertonie, Herzinsuffizienz|bb brady 2D6s|1|T
+carvedilol|Carvedilol|Dilatrend|C07AG02|Alpha-/Betablocker|Herzinsuffizienz, Hypertonie|bb brady bbns 2D6s|1|T
+propranolol|Propranolol|Inderal|C07AA05|Betablocker (nicht selektiv)|Hypertonie, Migräneprophylaxe, Tremor|bb brady bbns|1|T
+verapamil|Verapamil|Isoptin|C08DA01|Calciumantagonist (Nicht-Dihydropyridin)|Hypertonie, Angina pectoris, Frequenzkontrolle|ndhp brady 3A4i_m pgpi|1|T
+diltiazem|Diltiazem|Dilzem|C08DB01|Calciumantagonist (Nicht-Dihydropyridin)|Angina pectoris, Hypertonie, Frequenzkontrolle|ndhp brady 3A4i_m|1|T
+amlodipine|Amlodipin|Norvasc|C08CA01|Calciumantagonist (Dihydropyridin)|Hypertonie, Angina pectoris|3A4s|1|T
+lercanidipine|Lercanidipin|Zanidip|C08CA13|Calciumantagonist (Dihydropyridin)|Hypertonie|3A4s|0|T
+nifedipine|Nifedipin|Adalat|C08CA05|Calciumantagonist (Dihydropyridin)|Hypertonie, Angina pectoris|3A4s|1|T
+lisinopril|Lisinopril|Zestril|C09AA03|ACE-Hemmer|Hypertonie, Herzinsuffizienz|raas acei|1|T
+enalapril|Enalapril|Reniten|C09AA02|ACE-Hemmer|Hypertonie, Herzinsuffizienz|raas acei|1|T
+ramipril|Ramipril|Triatec|C09AA05|ACE-Hemmer|Hypertonie, Herzinsuffizienz, kardiovaskuläre Prävention|raas acei|1|T
+perindopril|Perindopril|Coversum|C09AA04|ACE-Hemmer|Hypertonie, KHK|raas acei|1|T
+losartan|Losartan|Cosaar|C09CA01|Sartan (AT1-Blocker)|Hypertonie, diabetische Nephropathie|raas|1|T
+valsartan|Valsartan|Diovan|C09CA03|Sartan (AT1-Blocker)|Hypertonie, Herzinsuffizienz|raas|1|T
+candesartan|Candesartan|Atacand|C09CA06|Sartan (AT1-Blocker)|Hypertonie, Herzinsuffizienz|raas|1|T
+irbesartan|Irbesartan|Aprovel|C09CA04|Sartan (AT1-Blocker)|Hypertonie, diabetische Nephropathie|raas|1|T
+olmesartan|Olmesartan|Olmetec, Votum|C09CA08|Sartan (AT1-Blocker)|Hypertonie|raas|1|T
+telmisartan|Telmisartan|Micardis|C09CA07|Sartan (AT1-Blocker)|Hypertonie, kardiovaskuläre Prävention|raas|1|T
+sacubitril-valsartan|Sacubitril/Valsartan|Entresto|C09DX04|ARNI|Herzinsuffizienz mit reduzierter Auswurfleistung|raas arni|0|T
+spironolactone|Spironolacton|Aldactone|C03DA01|Mineralokortikoid-Rezeptor-Antagonist|Herzinsuffizienz, Aszites, Hyperaldosteronismus|ksp|1|T
+eplerenone|Eplerenon|Inspra|C03DA04|Mineralokortikoid-Rezeptor-Antagonist|Herzinsuffizienz nach Herzinfarkt|ksp 3A4ci 3A4s 3A4ms|1|T
+finerenone|Finerenon|Kerendia|C03DA05|Nicht-steroidaler MRA|Chronische Nierenkrankheit bei Typ-2-Diabetes, Herzinsuffizienz|ksp 3A4ci 3A4s|1|T
+torsemide|Torasemid|Torem|C03CA04|Schleifendiuretikum|Ödeme, Herzinsuffizienz, Hypertonie|loop diur hypoK|1|T
+furosemide|Furosemid|Lasix|C03CA01|Schleifendiuretikum|Ödeme, Herzinsuffizienz|loop diur hypoK|1|T
+hydrochlorothiazide|Hydrochlorothiazid|Esidrex, in Kombinationen|C03AA03|Thiazid-Diuretikum|Hypertonie, Ödeme|thz diur hypoK|1|T
+chlorthalidone|Chlortalidon|Hygroton|C03BA04|Thiazidartiges Diuretikum|Hypertonie, Ödeme|thz diur hypoK|1|T
+doxazosin|Doxazosin|Cardura|C02CA04|Alpha-1-Blocker|Hypertonie, benigne Prostatahyperplasie|alpha|1|T
+atorvastatin|Atorvastatin|Sortis|C10AA05|Statin|Hypercholesterinämie, kardiovaskuläre Prävention|statin 3A4s|1|T
+simvastatin|Simvastatin|Zocor|C10AA01|Statin|Hypercholesterinämie, kardiovaskuläre Prävention|statin 3A4ci 3A4s 3A4ms|1|T
+rosuvastatin|Rosuvastatin|Crestor|C10AA07|Statin|Hypercholesterinämie, kardiovaskuläre Prävention|statin|1|T
+pravastatin|Pravastatin|Selipran|C10AA03|Statin|Hypercholesterinämie|statin|1|T
+ezetimibe|Ezetimib|Ezetrol|C10AX09|Cholesterin-Resorptionshemmer|Hypercholesterinämie||1|T
+fenofibrate|Fenofibrat|Lipanthyl|C10AB05|Fibrat|Hypertriglyzeridämie|fib vkai_m|1|K
+metformin|Metformin|Glucophage, Metfin|A10BA02|Biguanid|Typ-2-Diabetes|metf|1|T
+gliclazide|Gliclazid|Diamicron|A10BB09|Sulfonylharnstoff|Typ-2-Diabetes|su|0|T
+glimepiride|Glimepirid|Amaryl|A10BB12|Sulfonylharnstoff|Typ-2-Diabetes|su|1|T
+sitagliptin|Sitagliptin|Januvia|A10BH01|DPP-4-Hemmer|Typ-2-Diabetes||1|T
+empagliflozin|Empagliflozin|Jardiance|A10BK03|SGLT2-Hemmer|Typ-2-Diabetes, Herzinsuffizienz, chronische Nierenkrankheit|sglt|1|T
+dapagliflozin|Dapagliflozin|Forxiga|A10BK01|SGLT2-Hemmer|Typ-2-Diabetes, Herzinsuffizienz, chronische Nierenkrankheit|sglt|1|T
+semaglutide|Semaglutid|Ozempic, Wegovy, Rybelsus|A10BJ06|GLP-1-Rezeptoragonist|Typ-2-Diabetes, Adipositas|glp1|1|I
+tirzepatide|Tirzepatid|Mounjaro|A10BX16|GIP/GLP-1-Rezeptoragonist|Typ-2-Diabetes, Adipositas|glp1|1|I
+insulin-glargine|Insulin glargin|Lantus, Toujeo|A10AE04|Basalinsulin|Diabetes mellitus|ins|0|I
+insulin-aspart|Insulin aspart|NovoRapid, Fiasp|A10AB05|Mahlzeiteninsulin|Diabetes mellitus|ins|0|I
+omeprazole|Omeprazol|Antramups|A02BC01|Protonenpumpenhemmer|Reflux, Magengeschwür, Magenschutz|ppi 2C19i|1|K
+esomeprazole|Esomeprazol|Nexium|A02BC05|Protonenpumpenhemmer|Reflux, Magengeschwür, Magenschutz|ppi 2C19i|1|K
+pantoprazole|Pantoprazol|Pantozol|A02BC02|Protonenpumpenhemmer|Reflux, Magengeschwür, Magenschutz|ppi|1|T
+antacid|Antazida (Aluminium/Magnesium)|Alucol, Riopan|A02AD01|Antazidum|Sodbrennen|polyv|0|T
+domperidone|Domperidon|Motilium|A03FA03|Prokinetikum|Übelkeit, Erbrechen|QT 3A4ci 3A4s|0|T
+metoclopramide|Metoclopramid|Paspertin, Primperan|A03FA01|Prokinetikum/Antiemetikum|Übelkeit, Erbrechen|dant|1|T
+ondansetron|Ondansetron|Zofran|A04AA01|5-HT3-Antagonist|Übelkeit bei Chemotherapie und nach Operationen|QT sero|1|T
+loperamide|Loperamid|Imodium|A07DA03|Antidiarrhoikum|Akuter Durchfall||1|K
+calcium-carbonate|Calcium (+ Vitamin D3)|Calcimagon D3, Calcium Sandoz|A12AX|Mineralstoff|Osteoporose, Calciummangel|polyv|0|T
+magnesium-oxide|Magnesium|Magnesiocard, Magnesium Biomed|A12CC|Mineralstoff|Magnesiummangel, Wadenkrämpfe|polyv|0|G
+potassium-chloride|Kaliumchlorid|KCl Hausmann, Kalium Hausmann|A12BA01|Kaliumpräparat|Hypokaliämie|kplus|1|T
+levothyroxine|Levothyroxin|Eltroxin, Euthyrox, Tirosint|H03AA01|Schilddrüsenhormon|Hypothyreose|chel levo vkai_m|1|T
+prednisone|Prednison|Prednison Streuli, Spirig|H02AB07|Glukokortikoid|Entzündliche und autoimmune Erkrankungen|ster|1|T
+methylprednisolone|Methylprednisolon|Medrol, Solu-Medrol|H02AB04|Glukokortikoid|Entzündliche und autoimmune Erkrankungen|ster 3A4s|1|T
+dexamethasone|Dexamethason|Fortecortin, Mephameson|H02AB02|Glukokortikoid|Entzündungen, Hirnödem, Antiemese|ster 3A4s|1|T
+ibuprofen|Ibuprofen|Brufen, Algifor, Irfen|M01AE01|NSAR|Schmerzen, Fieber, Entzündung|nsaid nsaidass|1|T
+diclofenac|Diclofenac|Voltaren, Olfen|M01AB05|NSAR|Schmerzen, Entzündung, Rheuma|nsaid|1|T
+naproxen|Naproxen|Proxen, Aleve|M01AE02|NSAR|Schmerzen, Entzündung, Rheuma|nsaid nsaidass|1|T
+mefenamic-acid|Mefenaminsäure|Ponstan|M01AG01|NSAR|Schmerzen, Menstruationsbeschwerden, Fieber|nsaid|1|K
+celecoxib|Celecoxib|Celebrex|M01AH01|COX-2-Hemmer|Arthrose, rheumatoide Arthritis|nsaid|1|K
+etoricoxib|Etoricoxib|Arcoxia|M01AH05|COX-2-Hemmer|Arthrose, akute Gicht|nsaid|0|T
+allopurinol|Allopurinol|Zyloric|M04AA01|Xanthinoxidase-Hemmer|Gicht, Hyperurikämie|allo|1|T
+febuxostat|Febuxostat|Adenuric|M04AA03|Xanthinoxidase-Hemmer|Gicht|febux|1|T
+colchicine|Colchicin|Colchicine Opocalcium|M04AC01|Gichtmittel|Akuter Gichtanfall, Perikarditis|3A4ci 3A4s 3A4ms colch|1|T
+alendronate|Alendronat|Fosamax|M05BA04|Bisphosphonat|Osteoporose|chel|1|T
+tizanidine|Tizanidin|Sirdalud|M03BX02|Zentrales Muskelrelaxans|Spastik, Muskelverspannung|1A2ci cns|1|T
+acetaminophen|Paracetamol|Dafalgan, Panadol, Tylenol|N02BE01|Analgetikum/Antipyretikum|Schmerzen, Fieber|vkai_m|1|T
+metamizole|Metamizol|Novalgin, Minalgin|N02BB02|Pyrazolon-Analgetikum|Starke Schmerzen, Fieber|nsaidass metam|0|T
+tramadol|Tramadol|Tramal|N02AX02|Opioid (schwach)|Mittelstarke Schmerzen|opioid cns sero serop 2D6pro 3A4s seiz|1|K
+tapentadol|Tapentadol|Palexia|N02AX06|Opioid|Starke Schmerzen|opioid cns sero|1|T
+codeine|Codein|Codein Knoll, Kombinationspräparate|R05DA04|Opioid (schwach)|Reizhusten, Schmerzen (in Kombination)|opioid cns 2D6pro|1|L
+morphine|Morphin|Sevredol, MST Continus|N02AA01|Opioid (stark)|Starke Schmerzen|opioid cns|1|T
+oxycodone|Oxycodon|Oxycontin, Targin|N02AA05|Opioid (stark)|Starke Schmerzen|opioid cns 3A4s|1|T
+hydromorphone|Hydromorphon|Palladon, Jurnista|N02AA03|Opioid (stark)|Starke Schmerzen|opioid cns|1|K
+fentanyl|Fentanyl|Durogesic, Effentora|N02AB03|Opioid (stark)|Starke chronische Schmerzen|opioid cns sero 3A4s|1|P
+buprenorphine|Buprenorphin|Transtec, Subutex|N02AE01|Opioid (Partialagonist)|Schmerzen, Opioid-Substitution|opioid cns 3A4s|1|P
+methadone|Methadon|Ketalgin, Methadon Streuli|N07BC02|Opioid|Opioid-Substitution, Schmerzen|opioid cns QT sero 3A4s crit|1|L
+sumatriptan|Sumatriptan|Imigran|N02CC01|Triptan|Migräneanfall|sero|1|T
+rizatriptan|Rizatriptan|Maxalt|N02CC04|Triptan|Migräneanfall|sero|1|T
+sertraline|Sertralin|Zoloft|N06AB06|SSRI|Depression, Angst-, Zwangsstörungen|sero ssri|1|T
+citalopram|Citalopram|Seropram|N06AB04|SSRI|Depression, Panikstörung|sero ssri QT 2C19s|1|T
+escitalopram|Escitalopram|Cipralex|N06AB10|SSRI|Depression, Angststörungen|sero ssri QT 2C19s|1|T
+fluoxetine|Fluoxetin|Fluctine|N06AB03|SSRI|Depression, Bulimie, Zwangsstörung|sero ssri 2D6i|1|K
+paroxetine|Paroxetin|Deroxat|N06AB05|SSRI|Depression, Angststörungen|sero ssri 2D6i|1|T
+fluvoxamine|Fluvoxamin|Floxyfral|N06AB08|SSRI|Depression, Zwangsstörung|sero ssri 1A2i 2C19i 3A4i_m|1|T
+venlafaxine|Venlafaxin|Efexor ER|N06AX16|SNRI|Depression, Angststörungen|sero ssri|1|K
+duloxetine|Duloxetin|Cymbalta|N06AX21|SNRI|Depression, Angststörung, diabetische Neuropathie|sero ssri 1A2ci|1|K
+mirtazapine|Mirtazapin|Remeron|N06AX11|NaSSA|Depression|sero cns|1|T
+trazodone|Trazodon|Trittico|N06AX05|SARI|Depression, Schlafstörungen|sero cns 3A4s|1|T
+vortioxetine|Vortioxetin|Brintellix|N06AX26|Multimodales Antidepressivum|Depression|sero 2D6s|1|T
+bupropion|Bupropion|Wellbutrin XR, Zyban|N06AX12|NDRI|Depression, Rauchentwöhnung|2D6i seiz stim|1|T
+amitriptyline|Amitriptylin|Saroten|N06AA09|Trizyklisches Antidepressivum|Depression, chronische Schmerzen|sero cns 2D6s|1|T
+trimipramine|Trimipramin|Surmontil|N06AA06|Trizyklisches Antidepressivum|Depression, Schlafstörungen|cns 2D6s|1|T
+moclobemide|Moclobemid|Aurorix|N06AG02|MAO-A-Hemmer (reversibel)|Depression, soziale Phobie|maoi|0|T
+lithium|Lithium|Priadel, Quilonorm|N05AN01|Stimmungsstabilisierer|Bipolare Störung|lith sero|1|T
+quetiapine|Quetiapin|Seroquel|N05AH04|Atypisches Antipsychotikum|Schizophrenie, bipolare Störung|cns dant 3A4ci 3A4s 3A4ms|1|T
+olanzapine|Olanzapin|Zyprexa|N05AH03|Atypisches Antipsychotikum|Schizophrenie, bipolare Störung|cns dant 1A2s|1|T
+risperidone|Risperidon|Risperdal|N05AX08|Atypisches Antipsychotikum|Schizophrenie, Manie, Verhaltensstörungen bei Demenz|dant 2D6s|1|T
+aripiprazole|Aripiprazol|Abilify|N05AX12|Atypisches Antipsychotikum|Schizophrenie, bipolare Störung|dant 2D6s 3A4s|1|T
+haloperidol|Haloperidol|Haldol|N05AD01|Typisches Antipsychotikum|Psychosen, Delir|dant QT|1|L
+clozapine|Clozapin|Leponex|N05AH02|Atypisches Antipsychotikum|Therapieresistente Schizophrenie|cns 1A2ss seiz|1|T
+lorazepam|Lorazepam|Temesta|N05BA06|Benzodiazepin|Angst, Schlafstörungen, Status epilepticus|cns benzo|1|T
+alprazolam|Alprazolam|Xanax|N05BA12|Benzodiazepin|Angst, Panikstörung|cns benzo 3A4s|1|T
+diazepam|Diazepam|Valium, Psychopax|N05BA01|Benzodiazepin|Angst, Muskelkrämpfe, Alkoholentzug|cns benzo 3A4s|1|T
+oxazepam|Oxazepam|Seresta, Anxiolit|N05BA04|Benzodiazepin|Angst, Alkoholentzug|cns benzo|1|T
+clonazepam|Clonazepam|Rivotril|N03AE01|Benzodiazepin|Epilepsie, Panikstörung|cns benzo 3A4s|1|T
+midazolam|Midazolam|Dormicum|N05CD08|Benzodiazepin (kurz wirksam)|Sedierung, Schlafstörungen|cns benzo 3A4ci 3A4s 3A4ms|1|T
+zolpidem|Zolpidem|Stilnox|N05CF02|Z-Substanz|Schlafstörungen|cns benzo 3A4s|1|T
+zopiclone|Zopiclon|Imovane|N05CF01|Z-Substanz|Schlafstörungen|cns benzo 3A4s|0|T
+melatonin|Melatonin|Circadin|N05CH01|Melatonin-Agonist|Schlafstörungen ab 55 Jahren|1A2s|1|T
+pregabalin|Pregabalin|Lyrica|N03AX16|Gabapentinoid|Neuropathische Schmerzen, Epilepsie, Angststörung|gaba cns|1|K
+gabapentin|Gabapentin|Neurontin|N03AX12|Gabapentinoid|Neuropathische Schmerzen, Epilepsie|gaba cns|1|K
+carbamazepine|Carbamazepin|Tegretol|N03AF01|Antiepileptikum|Epilepsie, Trigeminusneuralgie|ind 3A4s|1|T
+phenytoin|Phenytoin|Phenhydan|N03AB02|Antiepileptikum|Epilepsie|ind|1|T
+valproic-acid|Valproinsäure|Depakine, Orfiril|N03AG01|Antiepileptikum|Epilepsie, bipolare Störung|valp|1|T
+lamotrigine|Lamotrigin|Lamictal|N03AX09|Antiepileptikum|Epilepsie, Prophylaxe bipolarer Depression|lamo|1|T
+levetiracetam|Levetiracetam|Keppra|N03AX14|Antiepileptikum|Epilepsie||1|T
+levodopa|Levodopa/Benserazid|Madopar|N04BA02|Dopaminerg|Parkinson-Krankheit|da|0|K
+pramipexole|Pramipexol|Sifrol|N04BC05|Dopaminagonist|Parkinson-Krankheit, Restless Legs|da|1|T
+rasagiline|Rasagilin|Azilect|N04BD02|MAO-B-Hemmer|Parkinson-Krankheit|maob|1|T
+methylphenidate|Methylphenidat|Ritalin, Concerta|N06BA04|Stimulans|ADHS, Narkolepsie|stim|1|T
+donepezil|Donepezil|Aricept|N06DA02|Cholinesterasehemmer|Alzheimer-Demenz|brady QT 2D6s 3A4s|1|T
+st-johns-wort|Johanniskraut|Rebalance, Hyperiplant|N06AX25|Pflanzliches Antidepressivum|Leichte bis mittelschwere depressive Verstimmung|ind sero|0|T
+amoxicillin|Amoxicillin|Clamoxyl|J01CA04|Aminopenicillin|Atemwegs-, HNO-, Harnwegsinfekte|amox vkai_m|1|T
+amoxicillin-clavulanate|Amoxicillin/Clavulansäure|Augmentin, Co-Amoxi|J01CR02|Aminopenicillin + Betalaktamase-Hemmer|Atemwegs-, Haut-, Harnwegsinfekte|amox vkai_m|0|T
+clarithromycin|Clarithromycin|Klacid|J01FA09|Makrolid|Atemwegsinfekte, Helicobacter-Eradikation|QT 3A4i_s pgpi suinh vkai_m|1|T
+azithromycin|Azithromycin|Zithromax|J01FA10|Makrolid|Atemwegsinfekte, sexuell übertragbare Infekte|QT vkai_m|1|T
+erythromycin|Erythromycin|Erythrocin|J01FA01|Makrolid|Bakterielle Infekte|QT 3A4i_m pgpi vkai_m|1|T
+ciprofloxacin|Ciprofloxacin|Ciproxin|J01MA02|Fluorchinolon|Harnwegs-, Darm-, Knocheninfekte|QT chel fq 1A2i vkai_m seiz|1|T
+levofloxacin|Levofloxacin|Tavanic|J01MA12|Fluorchinolon|Pneumonie, Harnwegsinfekte|QT chel fq vkai_m|1|T
+moxifloxacin|Moxifloxacin|Avalox|J01MA14|Fluorchinolon|Atemwegsinfekte|QT chel fq vkai_m|1|T
+doxycycline|Doxycyclin|Vibramycin, Supracyclin|J01AA02|Tetracyclin|Atemwegsinfekte, Borreliose, Akne|chel vkai_m|1|T
+sulfamethoxazole-trimethoprim|Cotrimoxazol|Bactrim, Nopil|J01EE01|Sulfonamid + Trimethoprim|Harnwegsinfekte, Pneumocystis-Prophylaxe|tmp vkai_s suinh|0|T
+nitrofurantoin|Nitrofurantoin|Furadantin, Uvamin|J01XE01|Harnwegs-Antiinfektivum|Unkomplizierte Blasenentzündung||1|K
+fosfomycin|Fosfomycin|Monuril|J01XX01|Harnwegs-Antiinfektivum|Unkomplizierte Blasenentzündung||1|G
+metronidazole|Metronidazol|Flagyl|J01XD01|Nitroimidazol|Anaerobier-, Trichomonaden-, C.-difficile-Infekte|vkai_s metro|1|T
+rifampin|Rifampicin|Rimactan, Rifoldin|J04AB02|Rifamycin|Tuberkulose, Staphylokokken-Infekte|ind|1|K
+linezolid|Linezolid|Zyvoxid|J01XX08|Oxazolidinon|Resistente grampositive Infekte|maol|1|T
+fluconazole|Fluconazol|Diflucan|J02AC01|Azol-Antimykotikum|Candida-Infektionen|QT 3A4i_m vkai_s suinh 2C19i|1|K
+itraconazole|Itraconazol|Sporanox|J02AC02|Azol-Antimykotikum|Pilzinfektionen von Haut, Nägeln und Organen|3A4i_s pgpi|1|K
+voriconazole|Voriconazol|Vfend|J02AC03|Azol-Antimykotikum|Invasive Aspergillose|QT 3A4i_s vkai_s 2C19i|1|T
+terbinafine|Terbinafin|Lamisil|D01BA02|Allylamin-Antimykotikum|Nagel- und Hautpilz|2D6i|1|T
+nirmatrelvir-ritonavir|Nirmatrelvir/Ritonavir|Paxlovid|J05AE30|Protease-Hemmer + Booster|COVID-19 bei Risikopersonen|3A4i_s pgpi|0|T
+valacyclovir|Valaciclovir|Valtrex|J05AB11|Virostatikum|Herpes zoster, Herpes simplex||1|T
+hydroxychloroquine|Hydroxychloroquin|Plaquenil|P01BA02|Antimalariamittel / DMARD|Lupus erythematodes, rheumatoide Arthritis|QT|1|T
+methotrexate|Methotrexat|Metoject, Methrexx|L04AX03|Folsäure-Antagonist|Rheumatoide Arthritis, Psoriasis, Krebs|mtx|1|I
+azathioprine|Azathioprin|Imurek|L04AX01|Immunsuppressivum|Autoimmunerkrankungen, Transplantation|aza|1|T
+tacrolimus|Tacrolimus|Prograf, Advagraf|L04AD02|Calcineurin-Inhibitor|Organtransplantation|immun crit 3A4s|1|K
+cyclosporine|Ciclosporin|Sandimmun Neoral|L04AD01|Calcineurin-Inhibitor|Transplantation, Psoriasis, Autoimmunerkrankungen|immun crit 3A4s pgpi oatpi|1|K
+tamoxifen|Tamoxifen|Nolvadex, Tamec|L02BA01|Antiöstrogen (SERM)|Brustkrebs|tamox vkai_s|1|T
+sildenafil|Sildenafil|Viagra, Revatio|G04BE03|PDE-5-Hemmer|Erektile Dysfunktion, pulmonale Hypertonie|pde5 3A4s|1|T
+tadalafil|Tadalafil|Cialis|G04BE08|PDE-5-Hemmer|Erektile Dysfunktion, benigne Prostatahyperplasie|pde5 3A4s|1|T
+tamsulosin|Tamsulosin|Pradif|G04CA02|Alpha-1A-Blocker|Benigne Prostatahyperplasie|alpha 3A4s|1|K
+solifenacin|Solifenacin|Vesicare|G04BD08|Antimuskarinikum|Überaktive Blase|3A4s|1|T
+ethinyl-estradiol-levonorgestrel|Ethinylestradiol/Levonorgestrel|Microgynon, Miranova|G03AA07|Kombinierte Pille|Empfängnisverhütung|ocp crit est 3A4s|0|T
+desogestrel|Desogestrel|Cerazette|G03AC09|Gestagen-Pille|Empfängnisverhütung|ocp crit|1|T
+estradiol|Estradiol|Estrofem, Oestrogel|G03CA03|Östrogen|Wechseljahrbeschwerden|est|1|T
+albuterol|Salbutamol|Ventolin|R03AC02|Beta-2-Agonist (kurz wirksam)|Asthma, COPD (Anfall)|b2 hypoK|1|S
+montelukast|Montelukast|Singulair|R03DC03|Leukotrien-Antagonist|Asthma, allergische Rhinitis||1|T
+cetirizine|Cetirizin|Zyrtec|R06AE07|Antihistaminikum|Heuschnupfen, Nesselsucht||1|T
+grapefruit|Grapefruit(saft)|Nahrungsmittel|–|Nahrungsmittel|Hemmt CYP3A4 im Darm|3A4i_m|0|N
+ethanol|Alkohol|Genussmittel|–|Genussmittel|Verstärkt Sedierung, beeinflusst Leber und Gerinnung|cns alc vkai_m|0|N`;
+
+const D=RAW.split('\n').map(l=>{const f=l.split('|');return{id:f[0],n:f[1],b:f[2],atc:f[3],k:f[4],ind:f[5],tg:new Set(f[6].split(' ').filter(Boolean)),us:f[7]==='1',fm:f[8]}});
+const byId=Object.fromEntries(D.map(d=>[d.id,d]));
+
+/* ---------------- REFERENZEN ---------------- */
+const pm=q=>'https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q);
+const REF={
+fi:['Fachinformation der Präparate (Swissmedic AIPS)','https://www.swissmedicinfo.ch/'],
+cm:['CredibleMeds – QTdrugs List (Arizona CERT)','https://crediblemeds.org/'],
+fda:['FDA – Examples of Drugs that Interact with CYP Enzymes and Transporter Systems','https://www.fda.gov/drugs/drug-interactions-labeling/healthcare-professionals-fdas-examples-drugs-interact-cyp-enzymes-and-transporter-systems'],
+ehra:['Steffel J et al. 2021 EHRA Practical Guide on the use of NOACs in AF. Europace 2021;23:1612–1676',pm('2021 European Heart Rhythm Association Practical Guide non-vitamin K antagonist oral anticoagulants')],
+boyer:['Boyer EW, Shannon M. The serotonin syndrome. N Engl J Med 2005;352:1112–20',pm('Boyer Shannon serotonin syndrome N Engl J Med 2005')],
+fdaop:['FDA Drug Safety Communication (31.08.2016): Boxed Warning zur Kombination von Opioiden mit Benzodiazepinen',null],
+fdagab:['FDA Drug Safety Communication (19.12.2019): Atemdepression unter Gabapentin/Pregabalin mit ZNS-Dämpfern',null],
+beers:['American Geriatrics Society 2023 Updated Beers Criteria. J Am Geriatr Soc 2023;71:2052–81',pm('American Geriatrics Society 2023 updated AGS Beers Criteria')],
+juur:['Juurlink DN et al. Rates of hyperkalemia after publication of the RALES. N Engl J Med 2004;351:543–51',pm('Juurlink rates of hyperkalemia after publication Randomized Aldactone Evaluation Study')],
+anto:['Antoniou T et al. Trimethoprim-sulfamethoxazole-induced hyperkalaemia in patients receiving inhibitors of the renin-angiotensin system. Arch Intern Med 2010;170:1045–9',pm('Antoniou trimethoprim-sulfamethoxazole hyperkalaemia renin-angiotensin system 2010')],
+ontarget:['ONTARGET Investigators. Telmisartan, ramipril, or both in patients at high risk for vascular events. N Engl J Med 2008;358:1547–59',pm('ONTARGET telmisartan ramipril or both N Engl J Med 2008')],
+lapi:['Lapi F et al. Concurrent use of diuretics, ACE inhibitors, and ARBs with NSAIDs and risk of acute kidney injury. BMJ 2013;346:e8525',pm('Lapi concurrent use diuretics angiotensin NSAIDs acute kidney injury BMJ 2013')],
+lith:['Juurlink DN et al. Drug-induced lithium toxicity in the elderly. J Am Geriatr Soc 2004;52:794–8',pm('Juurlink drug-induced lithium toxicity in the elderly')],
+holb:['Holbrook AM et al. Systematic overview of warfarin and its drug and food interactions. Arch Intern Med 2005;165:1095–106',pm('Holbrook systematic overview of warfarin and its drug and food interactions')],
+patel:['Patel AM et al. Statin toxicity from macrolide antibiotic coprescription. Ann Intern Med 2013;158:869–76',pm('Patel statin toxicity from macrolide antibiotic coprescription')],
+hung:['Hung IF et al. Fatal interaction between clarithromycin and colchicine. Clin Infect Dis 2005;41:291–300',pm('Hung fatal interaction between clarithromycin and colchicine')],
+kelly:['Kelly CM et al. SSRIs and breast cancer mortality in women receiving tamoxifen. BMJ 2010;340:c693',pm('Kelly selective serotonin reuptake inhibitors breast cancer mortality tamoxifen BMJ 2010')],
+granf:['Granfors MT et al. Ciprofloxacin greatly increases concentrations and hypotensive effect of tizanidine. Clin Pharmacol Ther 2004;76:598–606',pm('Granfors ciprofloxacin tizanidine')],
+juur03:['Juurlink DN et al. Drug-drug interactions among elderly patients hospitalized for drug toxicity. JAMA 2003;289:1652–8',pm('Juurlink drug-drug interactions among elderly patients hospitalized for drug toxicity')],
+fsrh:['FSRH Clinical Guideline: Drug Interactions with Hormonal Contraception','https://www.fsrh.org/'],
+bailey:['Bailey DG et al. Grapefruit–medication interactions: forbidden fruit or avoidable consequences? CMAJ 2013;185:309–16',pm('Bailey grapefruit-medication interactions forbidden fruit CMAJ 2013')],
+hend:['Henderson L et al. St John’s wort: drug interactions and clinical outcomes. Br J Clin Pharmacol 2002;54:349–56',pm('Henderson St John\'s wort drug interactions and clinical outcomes')],
+fdasimva:['FDA Drug Safety Communication (2011): neue Dosisbegrenzungen für Simvastatin',null],
+fdaclo:['FDA (2009/2010) und EMA (2010): Warnhinweis Clopidogrel mit Omeprazol/Esomeprazol',null],
+lap:['Laporte S et al. Bleeding risk under SSRI antidepressants: a meta-analysis. Pharmacol Res 2017;118:19–32',pm('Laporte bleeding risk under selective serotonin reuptake inhibitor antidepressants meta-analysis')],
+emafq:['EMA/PRAC (2018): Einschränkungen für Fluorchinolone – Sehnen-, Muskel- und Nervenschäden',null],
+dc:['Drugs.com Drug Interactions Checker','https://www.drugs.com/drug_interactions.html']
+};
+
+/* ---------------- REGELN: [tagA, tagB, Schwere 0-3, Gruppe, Titel, Wirkung, Massnahme, Refs] ---------------- */
+const R=[
+['QT','QT',2,'qt','Additive QT-Verlängerung','Gefahr von Torsade-de-pointes-Arrhythmien und plötzlichem Herztod. Hypokaliämie, Bradykardie, Frauen und höheres Alter erhöhen das Risiko.','Kombination möglichst vermeiden. Falls nötig: EKG (QTc) vor und unter Therapie, Kalium und Magnesium normalisieren.',['cm','fi']],
+['hypoK','QT',1,'qt2','Kaliumverlust + QT-verlängerndes Mittel','Eine Hypokaliämie erhöht das Risiko für Torsade de pointes.','Kalium und Magnesium kontrollieren und ausgleichen.',['cm','fi']],
+['maoi','sero',3,'sero','Serotonin-Syndrom mit MAO-Hemmer','Lebensbedrohliches Serotonin-Syndrom mit Fieber, Muskelsteife, Unruhe und Kreislaufinstabilität möglich.','Kontraindiziert. Auswaschphasen gemäss Fachinformation einhalten.',['boyer','fi']],
+['maoi','stim',3,'sero','MAO-Hemmer + Stimulans/Bupropion','Risiko einer hypertensiven Krise.','Kontraindiziert; Abstand gemäss Fachinformation (meist mindestens 14 Tage).',['fi']],
+['maoi','maob',3,'sero','Zwei MAO-Hemmer','Serotonin-Syndrom und hypertensive Krisen möglich.','Kontraindiziert.',['fi']],
+['maob','sero',2,'sero','Serotonerge Toxizität mit MAO-B-Hemmer','Erhöhtes Risiko für ein Serotonin-Syndrom; mit Opioiden wie Tramadol oder Methadon besonders problematisch.','Vermeiden oder nur unter enger Überwachung; Fachinformation beachten.',['boyer','fi']],
+['maol','sero',2,'sero','Serotonin-Syndrom mit Linezolid','Linezolid hemmt die Monoaminoxidase schwach und reversibel.','Möglichst vermeiden; falls unumgänglich, eng auf Zeichen eines Serotonin-Syndroms überwachen.',['boyer','fi']],
+['serop','ssri',2,'sero','Tramadol + SSRI/SNRI','Erhöhtes Risiko für Serotonin-Syndrom und Krampfanfälle; bei CYP2D6-hemmenden SSRI zusätzlich schwächere Schmerzwirkung.','Möglichst anderes Analgetikum wählen; sonst niedrig dosieren und auf Warnzeichen achten.',['boyer','fi']],
+['sero','sero',1,'sero','Additive serotonerge Wirkung','Erhöhtes Risiko für ein Serotonin-Syndrom (Unruhe, Zittern, Muskelzuckungen, Schwitzen, Fieber, Durchfall).','Niedrig dosieren, über Warnzeichen informieren, bei Symptomen sofort ärztlich abklären.',['boyer','fi']],
+['opioid','benzo',2,'cns','Opioid + Benzodiazepin/Z-Substanz','Atemdepression, tiefe Sedierung, Koma und Todesfälle sind beschrieben.','Nur ohne Alternative; niedrigste Dosen, kürzeste Dauer, Atmung und Bewusstsein überwachen.',['fdaop','beers']],
+['opioid','gaba',2,'cns','Opioid + Gabapentinoid','Atemdepression, besonders bei älteren Menschen und eingeschränkter Lungen- oder Nierenfunktion.','Niedrig beginnen, langsam steigern, auf Atemdepression und Sedierung achten.',['fdagab','beers']],
+['opioid','alc',2,'cns','Opioid + Alkohol','Verstärkte Sedierung und Atemdepression; bei Retardformen ist eine schnellere Wirkstofffreisetzung möglich.','Auf Alkohol verzichten.',['fdaop','fi']],
+['benzo','alc',2,'cns','Benzodiazepin/Z-Substanz + Alkohol','Verstärkte Sedierung, Atemdepression, Stürze, Gedächtnislücken.','Auf Alkohol verzichten.',['fi','beers']],
+['opioid','opioid',2,'cns','Zwei Opioide gleichzeitig','Additive Atemdepression und Sedierung.','Nur mit klarer Indikation (z. B. Basis- plus Reservemedikation); Gesamtdosis prüfen.',['fdaop']],
+['cns','cns',1,'cns','Additive Sedierung','Verstärkte Müdigkeit, Schwindel, Sturzgefahr, verminderte Fahrtüchtigkeit.','Notwendigkeit und Dosis prüfen, besonders bei Älteren.',['beers','fi']],
+['anticoag','anticoag',2,'bleed','Doppelte Antikoagulation','Stark erhöhtes Blutungsrisiko.','Nur beim Wechsel zwischen zwei Mitteln gemäss Umstellschema, sonst vermeiden.',['ehra','fi']],
+['anticoag','antipl',2,'bleed','Antikoagulans + Thrombozytenhemmer','Deutlich erhöhtes Risiko schwerer Blutungen.','Nur bei klarer Indikation (z. B. nach Stent) und so kurz wie möglich; Magenschutz mit PPI erwägen.',['ehra','fi']],
+['anticoag','nsaid',2,'bleed','Antikoagulans + NSAR','Erhöhtes Risiko für Magen-Darm- und andere Blutungen; NSAR schädigen zudem die Magenschleimhaut.','NSAR vermeiden, Paracetamol bevorzugen. Falls nötig: kurz, niedrig dosiert und mit PPI.',['ehra','holb']],
+['antipl','nsaid',1,'bleed','Thrombozytenhemmer + NSAR','Erhöhtes Blutungsrisiko im Magen-Darm-Trakt.','Kurz anwenden, PPI erwägen.',['fi']],
+['antipl','antipl',1,'bleed','Duale Plättchenhemmung','Erhöhtes Blutungsrisiko; nach Stent oder Herzinfarkt oft bewusst eingesetzt.','Dauer gemäss kardiologischer Indikation; PPI erwägen.',['fi']],
+['nsaid','nsaid',1,'bleed','Zwei NSAR gleichzeitig','Kein zusätzlicher Nutzen, aber mehr Magen-Darm-, Nieren- und Herz-Kreislauf-Risiken.','Nur ein NSAR verwenden.',['fi']],
+['ssri','anticoag',1,'bleed2','SSRI/SNRI + Antikoagulans','SSRI/SNRI hemmen die Serotonin-Aufnahme in Blutplättchen – erhöhtes Blutungsrisiko.','Auf Blutungszeichen achten; bei Vitamin-K-Antagonisten INR kontrollieren.',['lap','fi']],
+['ssri','antipl',1,'bleed2','SSRI/SNRI + Thrombozytenhemmer','Erhöhtes Blutungsrisiko.','Auf Blutungszeichen achten, PPI erwägen.',['lap','fi']],
+['ssri','nsaid',1,'bleed2','SSRI/SNRI + NSAR','Deutlich erhöhtes Risiko für Blutungen im oberen Magen-Darm-Trakt.','Paracetamol bevorzugen oder PPI-Schutz.',['lap','fi']],
+['ster','nsaid',1,'gi','Kortikosteroid + NSAR','Erhöhtes Risiko für Magen-Darm-Geschwüre und Blutungen.','PPI-Prophylaxe erwägen.',['fi']],
+['ass','nsaidass',1,'asspd','Wirkverlust von niedrig dosiertem ASS','Ibuprofen, Naproxen und Metamizol können die Plättchenhemmung durch ASS blockieren, wenn sie vorher eingenommen werden.','ASS mindestens 30 Minuten vorher einnehmen; bei Dauertherapie Alternative erwägen.',['fi']],
+['vka','vkai_s',2,'vka','Starke Wirkverstärkung des Vitamin-K-Antagonisten','Deutlicher INR-Anstieg (u. a. durch CYP2C9-Hemmung) mit Blutungsgefahr.','INR innerhalb von 3–5 Tagen und engmaschig kontrollieren; VKA-Dosis oft reduzieren.',['holb','fi']],
+['vka','vkai_m',1,'vka','INR-Veränderung möglich','Der INR kann ansteigen (Blutungsrisiko), bei Alkohol auch schwanken.','INR zu Beginn, während und nach Ende der Kombination kontrollieren.',['holb','fi']],
+['vka','ind',2,'ind','Wirkverlust des Vitamin-K-Antagonisten','Enzyminduktion senkt den INR (Thromboserisiko); nach Absetzen des Induktors steigt der INR wieder.','Induktor möglichst vermeiden; sonst INR engmaschig kontrollieren und Dosis anpassen.',['holb','hend']],
+['doac','3A4i_s',2,'doac','DOAK + starker CYP3A4/P-gp-Hemmer','Deutlich erhöhte DOAK-Spiegel – Blutungsgefahr.','Meist nicht empfohlen bzw. kontraindiziert; Fachinformation des DOAK beachten.',['ehra','fi']],
+['doac','pgpi',1,'doac','DOAK + P-gp-Hemmer','Erhöhte DOAK-Spiegel möglich.','Dosisanpassung gemäss Fachinformation prüfen (z. B. Dabigatran mit Verapamil), auf Blutungen achten.',['ehra','fi']],
+['doac','ind',2,'ind','Wirkverlust des DOAK','Starke Induktoren von CYP3A4/P-gp senken die DOAK-Spiegel – Schlaganfall- und Thromboserisiko.','Kombination vermeiden.',['ehra','hend']],
+['3A4ci','3A4i_s',3,'cyp','Kontraindiziert mit starkem CYP3A4-Hemmer','Starker Anstieg der Plasmaspiegel mit Gefahr schwerer, teils lebensbedrohlicher Nebenwirkungen (z. B. Rhabdomyolyse, Bradykardie, Atemdepression).','Nicht kombinieren; Alternative wählen oder Therapie vorübergehend pausieren.',['fda','fi']],
+['3A4s','3A4i_s',2,'cyp','Erhöhte Spiegel durch starken CYP3A4-Hemmer','Deutlich erhöhte Plasmaspiegel mit verstärkter Wirkung und mehr Nebenwirkungen.','Dosis reduzieren oder Alternative wählen; eng überwachen.',['fda','fi']],
+['3A4ms','3A4i_m',2,'cyp','Erhöhte Spiegel durch mässigen CYP3A4-Hemmer','Relevanter Spiegelanstieg (z. B. Myopathie-Risiko bei Simvastatin).','Dosisgrenzen der Fachinformation beachten (z. B. Simvastatin 10–20 mg) oder Alternative wählen.',['fda','fdasimva','fi']],
+['3A4s','3A4i_m',1,'cyp','Erhöhte Spiegel durch mässigen CYP3A4-Hemmer','Moderater Anstieg der Plasmaspiegel möglich.','Auf Nebenwirkungen achten, Dosis gegebenenfalls anpassen.',['fda','fi']],
+['colch','pgpi',2,'cyp','Colchicin + P-gp-Hemmer','Erhöhte Colchicin-Spiegel – Durchfall, Knochenmark- und Muskeltoxizität.','Colchicin-Dosis reduzieren oder pausieren; bei Nieren-/Leberinsuffizienz kontraindiziert.',['fi']],
+['crit','ind',2,'ind','Wirkverlust durch Enzyminduktion','Induktoren senken die Spiegel stark – Gefahr des Therapieversagens (z. B. Abstossung, Entzug, ungewollte Schwangerschaft).','Vermeiden oder Spiegel/Wirkung engmaschig überwachen; zusätzliche Verhütung. Induktion hält nach Absetzen etwa 2–4 Wochen an.',['fda','hend','fsrh']],
+['3A4s','ind',1,'ind','Wirkabschwächung durch Enzyminduktion','Niedrigere Plasmaspiegel und schwächere Wirkung.','Wirkung überwachen, Dosis anpassen oder Alternative wählen.',['fda','hend']],
+['lamo','ind',1,'ind','Lamotrigin-Spiegel gesenkt','Induktoren beschleunigen die Glucuronidierung – schwächere Wirkung.','Lamotrigin-Dosis gemäss Fachinformation anpassen.',['fi']],
+['est','ind',1,'ind2','Östrogen-Wirkung vermindert','Enzyminduktion senkt die Östrogenspiegel.','Wirkung beobachten; bei Verhütung siehe Pille.',['fsrh','fi']],
+['dig','pgpi',2,'pgp','Digoxin-Spiegel erhöht','P-gp-Hemmung steigert die Digoxin-Konzentration – Übelkeit, Sehstörungen, Bradykardie, Rhythmusstörungen.','Digoxin-Dosis oft halbieren (z. B. mit Amiodaron), Spiegel und EKG kontrollieren.',['fi']],
+['dig','hypoK',1,'k2','Hypokaliämie verstärkt Digoxin-Toxizität','Kaliumverlust durch Diuretika oder Salbutamol macht das Herz empfindlicher für Digoxin.','Kalium und Magnesium kontrollieren.',['fi']],
+['raas','raas',2,'raas','Doppelte RAAS-Blockade','Mehr Hyperkaliämie, Blutdruckabfall und Nierenversagen ohne zusätzlichen Nutzen.','Kombination vermeiden.',['ontarget','fi']],
+['arni','acei',3,'raas','Sacubitril/Valsartan + ACE-Hemmer','Hohes Risiko für ein Angioödem (Schwellung von Gesicht und Rachen).','Kontraindiziert; ACE-Hemmer mindestens 36 Stunden vorher absetzen.',['fi']],
+['raas','ksp',2,'k','Hyperkaliämie-Risiko','Lebensbedrohliche Hyperkaliämie möglich, besonders bei Niereninsuffizienz, Diabetes und im Alter.','Kalium und Kreatinin vor Beginn, nach etwa 1 Woche und danach regelmässig kontrollieren.',['juur','fi']],
+['raas','kplus',2,'k','RAAS-Hemmer + Kalium','Hyperkaliämie-Risiko.','Kalium regelmässig kontrollieren; Kaliumgabe kritisch prüfen.',['juur','fi']],
+['ksp','kplus',2,'k','Kaliumsparendes Mittel + Kalium','Hyperkaliämie-Risiko.','Nur mit klarer Indikation und Kaliumkontrollen.',['juur','fi']],
+['ksp','ksp',2,'k','Zwei kaliumsparende Mittel','Hohes Hyperkaliämie-Risiko.','Kombination vermeiden.',['fi']],
+['tmp','raas',2,'k','Trimethoprim + RAAS-Hemmer','Trimethoprim wirkt an der Niere wie Amilorid – Hyperkaliämie; bei Älteren mit erhöhtem Risiko für plötzlichen Tod verbunden.','Anderes Antibiotikum erwägen oder Kalium nach 3–5 Tagen kontrollieren.',['anto','fi']],
+['tmp','ksp',2,'k','Trimethoprim + kaliumsparendes Mittel','Hyperkaliämie-Risiko.','Anderes Antibiotikum erwägen oder Kalium kontrollieren.',['anto','fi']],
+['tmp','kplus',1,'k','Trimethoprim + Kalium','Hyperkaliämie möglich.','Kalium kontrollieren.',['anto']],
+['raas','nsaid',1,'renal','RAAS-Hemmer + NSAR','Schwächere Blutdrucksenkung und Risiko für akutes Nierenversagen – besonders zusammen mit Diuretika («Triple Whammy»).','NSAR kurz halten, genug trinken, Kreatinin kontrollieren.',['lapi','fi']],
+['diur','nsaid',1,'renal','Diuretikum + NSAR','Schwächere Diuretika-Wirkung und Risiko für Nierenversagen.','NSAR kurz halten, Kreatinin und Gewicht kontrollieren.',['lapi','fi']],
+['immun','nsaid',1,'renal','Calcineurin-Inhibitor + NSAR','Additive Nierentoxizität.','Möglichst vermeiden; Kreatinin kontrollieren.',['fi']],
+['lith','raas',2,'lith','Lithium-Spiegel erhöht (RAAS-Hemmer)','Verminderte Lithium-Ausscheidung – Intoxikation mit Zittern, Verwirrtheit, Gangunsicherheit.','Lithiumspiegel nach 5–7 Tagen kontrollieren, Dosis anpassen.',['lith','fi']],
+['lith','thz',2,'lith','Lithium-Spiegel erhöht (Thiazid)','Thiazide senken die Lithium-Ausscheidung deutlich – Intoxikationsgefahr.','Möglichst vermeiden; sonst Lithium-Dosis reduzieren und Spiegel kontrollieren.',['lith','fi']],
+['lith','loop',1,'lith','Lithium-Spiegel erhöht (Schleifendiuretikum)','Lithium-Spiegel kann ansteigen.','Lithiumspiegel kontrollieren.',['lith','fi']],
+['lith','nsaid',2,'lith','Lithium-Spiegel erhöht (NSAR)','NSAR senken die renale Lithium-Ausscheidung.','Vermeiden oder Lithiumspiegel eng kontrollieren.',['fi']],
+['bb','ndhp',2,'brady','Betablocker + Verapamil/Diltiazem','Starke Bradykardie, AV-Block, Verschlechterung einer Herzinsuffizienz.','Möglichst vermeiden; falls nötig Puls und EKG kontrollieren. Kein Verapamil i.v. unter Betablocker.',['fi']],
+['brady','brady',1,'brady','Additive Bradykardie','Verlangsamung von Herzfrequenz und AV-Überleitung.','Puls und EKG kontrollieren.',['fi']],
+['pde5','nitrate',3,'bp','PDE-5-Hemmer + Nitrat/NO-Donator','Schwerer, potenziell tödlicher Blutdruckabfall.','Kontraindiziert. Abstand mindestens 24 h (Sildenafil) bzw. 48 h (Tadalafil).',['fi']],
+['pde5','alpha',1,'bp','PDE-5-Hemmer + Alpha-Blocker','Blutdruckabfall beim Aufstehen, Schwindel.','Mit niedriger Dosis beginnen, nur bei stabiler Alpha-Blocker-Therapie.',['fi']],
+['su','ins',1,'glu','Sulfonylharnstoff + Insulin','Additive Blutzuckersenkung – Hypoglykämie.','Blutzucker überwachen, Dosis anpassen.',['fi']],
+['su','glp1',1,'glu','Sulfonylharnstoff + GLP-1-Agonist','Höheres Hypoglykämie-Risiko.','Sulfonylharnstoff-Dosis gegebenenfalls reduzieren.',['fi']],
+['ins','glp1',1,'glu','Insulin + GLP-1-Agonist','Höheres Hypoglykämie-Risiko.','Insulindosis gegebenenfalls reduzieren, Blutzucker messen.',['fi']],
+['su','sglt',0,'glu','Sulfonylharnstoff + SGLT2-Hemmer','Etwas höheres Hypoglykämie-Risiko.','Blutzucker beobachten.',['fi']],
+['ins','sglt',0,'glu','Insulin + SGLT2-Hemmer','Etwas höheres Hypoglykämie-Risiko.','Blutzucker beobachten.',['fi']],
+['su','suinh',1,'glu2','Verstärkte Sulfonylharnstoff-Wirkung','Hemmung des Abbaus (CYP2C9/CYP3A4) – Hypoglykämie, oft mit Spitaleintritt.','Blutzucker engmaschig kontrollieren oder Alternative wählen.',['juur03','fi']],
+['bb','su',0,'glu3','Maskierung von Unterzuckerung','Betablocker verschleiern Zittern und Herzrasen bei Hypoglykämie (Schwitzen bleibt).','Patientinnen und Patienten schulen.',['fi']],
+['bb','ins',0,'glu3','Maskierung von Unterzuckerung','Betablocker verschleiern Zittern und Herzrasen bei Hypoglykämie (Schwitzen bleibt).','Patientinnen und Patienten schulen.',['fi']],
+['metf','alc',1,'lact','Metformin + Alkohol','Übermässiger Alkohol erhöht das Risiko einer Laktatazidose.','Alkohol nur in geringen Mengen.',['fi']],
+['metro','alc',1,'alc','Metronidazol + Alkohol','Disulfiram-ähnliche Reaktion möglich (Hautrötung, Übelkeit, Herzrasen).','Kein Alkohol während der Therapie und 48 Stunden danach.',['fi']],
+['nsaid','alc',0,'gi','NSAR + Alkohol','Mehr Magenschleimhautschäden und Blutungsrisiko.','Alkohol nur mässig.',['fi']],
+['tamox','2D6i',2,'2d6','Tamoxifen + starker CYP2D6-Hemmer','Weniger Bildung des aktiven Metaboliten Endoxifen – möglicherweise geringere Wirksamkeit gegen Brustkrebs.','Vermeiden; Antidepressiva mit geringer CYP2D6-Hemmung bevorzugen (z. B. Venlafaxin, Escitalopram).',['kelly','fi']],
+['2D6pro','2D6i',1,'2d6','Prodrug-Opioid + starker CYP2D6-Hemmer','Codein bzw. Tramadol werden schlechter aktiviert – schwächere Schmerzlinderung.','Anderes Analgetikum erwägen.',['fda','fi']],
+['2D6s','2D6i',1,'2d6','Erhöhte Spiegel durch CYP2D6-Hemmung','Verstärkte Wirkung und Nebenwirkungen (z. B. Bradykardie unter Metoprolol).','Dosis prüfen, klinisch überwachen.',['fda','fi']],
+['2C19pro','2C19i',1,'2c19','Clopidogrel + CYP2C19-Hemmer','Weniger aktiver Metabolit – schwächere Plättchenhemmung.','Pantoprazol statt Omeprazol/Esomeprazol verwenden.',['fdaclo','fi']],
+['2C19s','2C19i',1,'2c19','Erhöhte Spiegel durch CYP2C19-Hemmung','Höhere Citalopram-/Escitalopram-Spiegel mit QT-Verlängerung.','Dosisgrenzen beachten (z. B. Citalopram höchstens 20 mg/Tag).',['fi']],
+['1A2ci','1A2i',3,'1a2','Kontraindiziert mit starkem CYP1A2-Hemmer','Vielfach erhöhte Spiegel (Tizanidin bis etwa 10-fach) – starker Blutdruckabfall, Sedierung.','Kontraindiziert.',['granf','fi']],
+['1A2ss','1A2i',2,'1a2','Clozapin + CYP1A2-Hemmer','Stark erhöhte Clozapin-Spiegel – Sedierung, Krampfanfälle, Blutdruckabfall.','Vermeiden oder Clozapin-Dosis deutlich senken und Spiegel messen.',['fi']],
+['1A2s','1A2i',1,'1a2','Erhöhte Spiegel durch CYP1A2-Hemmung','Verstärkte Wirkung und Sedierung.','Kombination vermeiden oder Dosis reduzieren.',['fi']],
+['chel','polyv',1,'chel','Verminderte Aufnahme durch Komplexbildung','Calcium, Eisen, Magnesium und Aluminium binden den Wirkstoff im Darm – die Aufnahme sinkt stark.','Zeitlich trennen: Fluorchinolone/Tetracycline 2 h vor oder 4–6 h nach; Levothyroxin mindestens 4 h Abstand; Bisphosphonat nüchtern, 30 min vor allem anderen.',['fi']],
+['levo','ppi',0,'chel2','PPI vermindert Levothyroxin-Aufnahme','Weniger Magensäure kann die Aufnahme von Levothyroxin senken.','TSH nach 6–8 Wochen kontrollieren.',['fi']],
+['est','lamo',1,'lamo','Östrogen senkt Lamotrigin-Spiegel','Östrogen beschleunigt den Lamotrigin-Abbau – Anfallsrisiko; in der pillenfreien Woche steigen die Spiegel.','Lamotrigin-Dosis anpassen und Spiegel kontrollieren.',['fi','fsrh']],
+['valp','lamo',2,'lamo','Valproat hemmt Lamotrigin-Abbau','Lamotrigin-Spiegel etwa verdoppelt – Risiko schwerer Hautreaktionen (Stevens-Johnson-Syndrom).','Lamotrigin langsamer und niedriger auftitrieren (Fachinformation).',['fi']],
+['mtx','nsaid',2,'mtx','Methotrexat + NSAR','Weniger Methotrexat-Ausscheidung – Knochenmark-, Nieren- und Schleimhauttoxizität, vor allem bei hoher MTX-Dosis.','Bei Rheuma-Niedrigdosis nur mit Laborkontrollen; bei hoher Dosis vermeiden.',['fi']],
+['mtx','tmp',2,'mtx','Methotrexat + Trimethoprim','Doppelte Folsäure-Hemmung – schwere Panzytopenie möglich.','Kombination vermeiden.',['fi']],
+['mtx','ppi',1,'mtx','Methotrexat + PPI','Verzögerte Ausscheidung, vor allem bei hoch dosiertem Methotrexat.','Bei Hochdosis PPI pausieren.',['fi']],
+['mtx','amox',1,'mtx','Methotrexat + Penicillin','Verminderte Methotrexat-Ausscheidung.','Blutbild kontrollieren.',['fi']],
+['mtx','metam',2,'mtx','Methotrexat + Metamizol','Additive Knochenmarktoxizität (Agranulozytose).','Vermeiden, besonders bei älteren Menschen.',['fi']],
+['allo','aza',2,'aza','Allopurinol + Azathioprin','Allopurinol blockiert den Abbau von Azathioprin – schwere Knochenmarksuppression.','Azathioprin auf 25 % der Dosis reduzieren, Blutbild engmaschig.',['fi']],
+['febux','aza',3,'aza','Febuxostat + Azathioprin','Schwere Knochenmarksuppression möglich.','Kontraindiziert.',['fi']],
+['allo','amox',0,'skin','Allopurinol + Aminopenicillin','Häufiger Hautausschläge.','Beobachten.',['fi']],
+['statin','fib',1,'myo','Statin + Fibrat','Erhöhtes Myopathie- und Rhabdomyolyse-Risiko.','Muskelschmerzen ernst nehmen, CK bei Symptomen bestimmen.',['fi']],
+['statin','oatpi',2,'myo','Statin + Ciclosporin','Stark erhöhte Statinspiegel durch Hemmung von OATP1B1/CYP3A4 – Rhabdomyolyse.','Nur niedrigste Statindosis gemäss Fachinformation; Simvastatin und Rosuvastatin sind kontraindiziert.',['fi']],
+['dant','da',1,'da','Dopamin-Antagonist + Parkinson-Mittel','Gegenseitige Wirkabschwächung – Parkinson-Symptome nehmen zu.','Bei Parkinson Metoclopramid und Haloperidol meiden; Alternativen z. B. Domperidon, Quetiapin oder Clozapin.',['fi']],
+['dant','dant',1,'da','Doppelte Dopamin-Blockade','Mehr Bewegungsstörungen, Sedierung, selten malignes neuroleptisches Syndrom.','Kombination kritisch prüfen.',['fi']],
+['seiz','seiz',1,'seiz','Senkung der Krampfschwelle','Erhöhtes Risiko für Krampfanfälle.','Bei Epilepsie-Vorgeschichte vermeiden; Dosis begrenzen.',['fi']],
+['fq','ster',1,'tendon','Fluorchinolon + Kortikosteroid','Erhöhtes Risiko für Sehnenentzündung und Sehnenriss (besonders ab 60 Jahren).','Möglichst vermeiden; bei Sehnenschmerzen sofort absetzen.',['emafq','fi']],
+['b2','bbns',1,'resp','Nicht-selektiver Betablocker + Beta-2-Agonist','Gegenseitige Wirkabschwächung; bei Asthma Bronchospasmus möglich.','Bei Asthma/COPD einen β1-selektiven Betablocker wählen (z. B. Bisoprolol).',['fi']]
+];
+/* Einzeln hinterlegte Kombinationen */
+const S=[
+['simvastatin','amlodipine',1,'cyp','Simvastatin + Amlodipin','Erhöhte Simvastatin-Spiegel – Myopathie-Risiko.','Simvastatin höchstens 20 mg/Tag.',['fdasimva','fi']],
+['simvastatin','clarithromycin',3,'cyp','Simvastatin + Clarithromycin','Stark erhöhte Simvastatin-Spiegel – Rhabdomyolyse und akute Nierenschädigung.','Kontraindiziert; Simvastatin für die Dauer der Therapie pausieren oder Azithromycin wählen.',['patel','fi']],
+['atorvastatin','clarithromycin',2,'cyp','Atorvastatin + Clarithromycin','Erhöhte Atorvastatin-Spiegel – Myopathie-Risiko.','Atorvastatin pausieren oder höchstens 20 mg; alternativ Azithromycin.',['patel','fi']],
+['colchicine','clarithromycin',3,'cyp','Colchicin + Clarithromycin','Lebensbedrohliche Colchicin-Vergiftung beschrieben.','Kontraindiziert (insbesondere bei Nieren- oder Leberinsuffizienz); Colchicin pausieren.',['hung','fi']],
+['simvastatin','cyclosporine',3,'myo','Simvastatin + Ciclosporin','Rhabdomyolyse-Gefahr.','Kontraindiziert.',['fi']],
+['rosuvastatin','cyclosporine',3,'myo','Rosuvastatin + Ciclosporin','Rosuvastatin-Spiegel etwa 7-fach erhöht.','Kontraindiziert.',['fi']],
+['dabigatran','dronedarone',3,'doac','Dabigatran + Dronedaron','Stark erhöhte Dabigatran-Spiegel – Blutungsgefahr.','Kontraindiziert.',['ehra','fi']],
+['dabigatran','itraconazole',3,'doac','Dabigatran + Itraconazol','Stark erhöhte Dabigatran-Spiegel.','Kontraindiziert.',['ehra','fi']],
+['dabigatran','cyclosporine',3,'doac','Dabigatran + Ciclosporin','Stark erhöhte Dabigatran-Spiegel.','Kontraindiziert.',['ehra','fi']],
+['ivabradine','verapamil',3,'cyp','Ivabradin + Verapamil','Erhöhte Ivabradin-Spiegel plus additive Frequenzsenkung.','Kontraindiziert.',['fi']],
+['ivabradine','diltiazem',3,'cyp','Ivabradin + Diltiazem','Erhöhte Ivabradin-Spiegel plus additive Frequenzsenkung.','Kontraindiziert.',['fi']],
+['tizanidine','ciprofloxacin',3,'1a2','Tizanidin + Ciprofloxacin','Tizanidin-Spiegel im Mittel etwa 10-fach erhöht – starker Blutdruckabfall, Schläfrigkeit.','Kontraindiziert.',['granf','fi']]
+];
+const SEV=['Gering','Mittel','Schwer','Kontraindiziert'];
+const SEVC=['s0','s1','s2','s3'];
+const SEVCOL=['var(--gry)','var(--yel)','var(--ora)','var(--red)'];
+
+function pairKey(a,b){return a<b?a+'~'+b:b+'~'+a}
+const SP={};for(const s of S){(SP[pairKey(s[0],s[1])]||=[]).push(s)}
+function inter(A,B){
+  if(A.id===B.id)return[];
+  const g={};
+  const put=(r,spec)=>{const cur=g[r[3]];if(!cur||r[2]>cur.r[2]||(r[2]===cur.r[2]&&spec))g[r[3]]={r,spec}};
+  for(const r of R){const[a,b]=r;if((A.tg.has(a)&&B.tg.has(b))||(A.tg.has(b)&&B.tg.has(a)))put(r,false)}
+  for(const s of SP[pairKey(A.id,B.id)]||[])put(s.slice(2).length?['','',...s.slice(2)]:s,true);
+  return Object.values(g).map(x=>({sev:x.r[2],grp:x.r[3],t:x.r[4],e:x.r[5],m:x.r[6],refs:x.r[7],a:A,b:B})).sort((x,y)=>y.sev-x.sev);
+}
+/* Alle Paare vorberechnen */
+const ALL=[];const PART={};
+for(let i=0;i<D.length;i++)for(let j=i+1;j<D.length;j++){const l=inter(D[i],D[j]);if(!l.length)continue;const mx=l[0].sev;const o={a:D[i],b:D[j],l,sev:mx};ALL.push(o);(PART[D[i].id]||=[]).push(o);(PART[D[j].id]||=[]).push(o)}
+ALL.sort((x,y)=>y.sev-x.sev||x.a.n.localeCompare(y.a.n,'de'));
+
+/* ---------------- HILFEN ---------------- */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const dcUrl=d=>d.us?`https://www.drugs.com/drug-interactions/${d.id}.html`:`https://www.drugs.com/search.php?searchterm=${encodeURIComponent(d.n)}`;
+const compUrl=d=>`https://compendium.ch/search?q=${encodeURIComponent(d.n.split(/[ /(]/)[0])}`;
+const CH='<svg class="chev" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m1.5 1.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function search(q,lim=8){q=norm(q.trim());if(!q)return[];const sc=d=>{const n=norm(d.n),b=norm(d.b);if(n.startsWith(q))return 0;if(b.split(/, ?/).some(x=>x.startsWith(q)))return 1;if(n.includes(q))return 2;if(b.includes(q)||norm(d.atc).startsWith(q)||norm(d.k).includes(q))return 3;return 9};return D.map(d=>[sc(d),d]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'de')).slice(0,lim).map(x=>x[1])}
+
+/* ---------------- KATEGORIEN ---------------- */
+const CATS={A:['Verdauung & Stoffwechsel','#0a5cff','M9 4h10v4H9zM7 8h14v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM11 14h6M14 11v6'],B:['Blut & Gerinnung','#1f6fff','M14 3.5S7 11.5 7 17a7 7 0 0 0 14 0c0-5.5-7-13.5-7-13.5Z'],C:['Herz & Kreislauf','#0047d6','M14 24S4 17.5 4 10.5A5.2 5.2 0 0 1 14 8a5.2 5.2 0 0 1 10 2.5C24 17.5 14 24 14 24ZM6 14h4l2-3 3 6 2-3h5'],D:['Haut','#2b7bff','M5 9a9 9 0 0 1 18 0v6a9 9 0 0 1-18 0zM10 12h.1M18 12h.1M11 17c1.5 1 4.5 1 6 0'],G:['Urogenital & Sexualhormone','#003fb8','M14 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM14 16v8M10 21h8'],H:['Hormone','#3d86ff','M14 4 6 8.5v9L14 22l8-4.5v-9ZM14 13v9M6 8.5l8 4.5 8-4.5'],J:['Infektionen','#0b52e0','M14 7a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM14 3v4M14 21v4M3 14h4M21 14h4M6.2 6.2l2.8 2.8M19 19l2.8 2.8M6.2 21.8 9 19M19 9l2.8-2.8'],L:['Immunsystem & Krebs','#1a63f0','M14 3.5 22.5 7v6.5c0 5-3.6 9.2-8.5 10.5-4.9-1.3-8.5-5.5-8.5-10.5V7Z'],M:['Muskeln, Knochen & Gelenke','#0036a3','M8.5 4.5a2.5 2.5 0 0 1 4 2.6l6 6a2.5 2.5 0 1 1 2.4 4l-1.4 1.4a2.5 2.5 0 1 1-4 2.4l-6-6a2.5 2.5 0 1 1-2.4-4Z'],N:['Nervensystem & Psyche','#4a90ff','M10 5a4 4 0 0 0-4 4 3.5 3.5 0 0 0-1 6.5A4 4 0 0 0 10 22h1V5Zm8 0a4 4 0 0 1 4 4 3.5 3.5 0 0 1 1 6.5A4 4 0 0 1 18 22h-1V5Z'],P:['Antiparasitäre Mittel','#0a4bc4','M6 18c3-1 4-6 8-6s5 5 8 6M14 12V5M10 7l4-2 4 2'],R:['Atemwege & Allergie','#2f74f5','M14 4v9M14 13c-2 0-3-2-5-2s-4 3-4 7 1 5 3 5 6-2 6-6M14 13c2 0 3-2 5-2s4 3 4 7-1 5-3 5-6-2-6-6'],X:['Nahrungs- & Genussmittel','#0d5ae8','M9 4h10l-1.5 19a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1ZM9.6 10h8.8']};
+const catOf=d=>CATS[d.atc[0]]?d.atc[0]:'X';
+function catIcon(c,size=28){const[_,col,p]=CATS[c];return `<svg viewBox="0 0 28 28" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`}
+
+/* ---------------- SYMBOLBILDER: Packung + Darreichungsform ---------------- */
+const FORMN={T:'Tabletten',K:'Kapseln',I:'Injektion / Pen',S:'Spray / Inhalator',P:'Pflaster',L:'Lösung / Tropfen',G:'Granulat / Beutel',N:'Nahrungs-/Genussmittel'};
+function formArt(f,col){
+  const lt='#fff';
+  switch(f){
+  case 'K':return `<g transform="rotate(-30 50 50)"><rect x="18" y="38" width="64" height="24" rx="12" fill="${col}"/><path d="M50 38h20a12 12 0 0 1 0 24H50Z" fill="#fff" opacity=".9"/><rect x="24" y="42" width="22" height="4" rx="2" fill="#fff" opacity=".45"/></g>`;
+  case 'I':return `<g transform="rotate(-35 50 50)"><rect x="14" y="42" width="58" height="16" rx="5" fill="${col}"/><rect x="30" y="45" width="18" height="10" rx="2" fill="#fff" opacity=".85"/><rect x="72" y="45" width="10" height="10" rx="2" fill="#8e8e93"/><path d="M82 50h12" stroke="#8e8e93" stroke-width="2"/><rect x="6" y="44" width="9" height="12" rx="3" fill="#636366"/></g>`;
+  case 'S':return `<g><path d="M34 22h24a6 6 0 0 1 6 6v36H28V28a6 6 0 0 1 6-6Z" fill="${col}"/><rect x="40" y="10" width="12" height="13" rx="3" fill="#8e8e93"/><path d="M28 58h50v14a6 6 0 0 1-6 6H34a6 6 0 0 1-6-6Z" fill="#c7c7cc"/><rect x="64" y="62" width="14" height="10" rx="2" fill="#8e8e93"/><rect x="34" y="30" width="6" height="22" rx="3" fill="#fff" opacity=".4"/></g>`;
+  case 'P':return `<g><rect x="16" y="24" width="68" height="52" rx="12" fill="#f2e6d9"/><rect x="30" y="34" width="40" height="32" rx="7" fill="${col}" opacity=".85"/><g fill="#d9c7b3">${[0,1,2,3].map(i=>`<circle cx="${24+i*0}" cy="${32+i*12}" r="1.6"/><circle cx="${76}" cy="${32+i*12}" r="1.6"/>`).join('')}</g></g>`;
+  case 'L':return `<g><rect x="42" y="12" width="16" height="12" rx="3" fill="#636366"/><path d="M38 24h24v6l6 8v38a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V38l6-8Z" fill="#a0522d" opacity=".9"/><rect x="34" y="44" width="32" height="24" rx="3" fill="#fff"/><rect x="38" y="50" width="24" height="4" rx="2" fill="${col}"/><rect x="38" y="58" width="16" height="3" rx="1.5" fill="#c7c7cc"/></g>`;
+  case 'G':return `<g><path d="M24 18h52l-4 8 4 8-4 8 4 8-4 8 4 8-4 8 4 8H24l4-8-4-8 4-8-4-8 4-8-4-8 4-8Z" fill="${col}"/><rect x="34" y="34" width="32" height="20" rx="4" fill="#fff" opacity=".85"/><g fill="${col}">${[0,1,2,3,4].map(i=>`<circle cx="${40+i*5}" cy="${44+(i%2)*3}" r="1.6"/>`).join('')}</g></g>`;
+  case 'N':return `<g><path d="M30 18h40l-5 58a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4Z" fill="#fff" stroke="#c7c7cc" stroke-width="2"/><path d="M33 40h34l-3 36a4 4 0 0 1-4 3H40a4 4 0 0 1-4-3Z" fill="${col}" opacity=".75"/><circle cx="64" cy="20" r="11" fill="#ffb3a7"/><circle cx="64" cy="20" r="8" fill="#ff7b6b"/></g>`;
+  default:return `<g><ellipse cx="44" cy="58" rx="26" ry="9" fill="#000" opacity=".08"/><circle cx="44" cy="48" r="24" fill="#fff" stroke="#d1d1d6" stroke-width="2"/><circle cx="44" cy="46" r="20" fill="#f7f7f9"/><path d="M28 46h32" stroke="#d1d1d6" stroke-width="2.5" stroke-linecap="round"/><g transform="translate(58 50)"><ellipse cx="14" cy="18" rx="16" ry="6" fill="#000" opacity=".08"/><rect x="-2" y="0" width="32" height="16" rx="8" fill="${col}"/><rect x="3" y="3" width="12" height="3" rx="1.5" fill="#fff" opacity=".5"/></g></g>`;
+  }
+}
+function thumb(d){const c=catOf(d),col=CATS[c][1];return `<span class="ico" style="background:${col}1f"><svg viewBox="0 0 100 100">${formArt(d.fm,col)}</svg></span>`}
+function boxArt(d){
+  const c=catOf(d),col=CATS[c][1];const nm=d.n.length>22?d.n.slice(0,21)+'…':d.n;const fs=nm.length>15?15:19;
+  return `<svg viewBox="0 0 380 210" role="img" aria-label="Symbolbild: Packung und ${esc(FORMN[d.fm])} von ${esc(d.n)}">
+  <defs><linearGradient id="gtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ececf1"/></linearGradient></defs>
+  <ellipse cx="160" cy="192" rx="150" ry="10" fill="#000" opacity=".1"/>
+  ${d.fm==='N'?'':`<path d="M30 60 60 38h210l-30 22Z" fill="url(#gtop)" stroke="#d1d1d6"/><path d="M240 60l30-22v122l-30 22Z" fill="#dcdce2" stroke="#d1d1d6"/><rect x="30" y="60" width="210" height="122" rx="3" fill="#fff" stroke="#d1d1d6"/>
+  <rect x="30" y="60" width="210" height="30" fill="${col}"/><rect x="30" y="170" width="210" height="12" fill="${col}" opacity=".35"/>
+  <text x="44" y="80" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="600" fill="#fff" letter-spacing=".5">${esc(CATS[c][0].toUpperCase().slice(0,30))}</text>
+  <text x="44" y="${fs>15?118:116}" font-family="-apple-system,Inter,sans-serif" font-size="${fs}" font-weight="800" fill="#1c1c1e">${esc(nm)}</text>
+  <text x="44" y="138" font-family="-apple-system,Inter,sans-serif" font-size="11" fill="#6c6c70">${esc(FORMN[d.fm])} · ATC ${esc(d.atc)}</text>
+  <text x="44" y="160" font-family="-apple-system,Inter,sans-serif" font-size="10" fill="#8e8e93">Symbolbild</text>`}
+  <g transform="${d.fm==='N'?'translate(110 30) scale(1.5)':'translate(238 78) scale(1.25)'}">${formArt(d.fm,col)}</g></svg>`;
+}
+
+/* ---------------- STATE ---------------- */
+let meds=[];let sample=false;
+try{const s=JSON.parse(localStorage.getItem('mc_meds')||'null');if(Array.isArray(s))meds=s.filter(i=>byId[i])}catch(e){}
+if(!meds.length){try{if(localStorage.getItem('mc_meds')===null){meds=['simvastatin','clarithromycin','amlodipine','ramipril','ibuprofen'];sample=true}}catch(e){meds=['simvastatin','clarithromycin','amlodipine','ramipril','ibuprofen'];sample=true}}
+const save=()=>{try{localStorage.setItem('mc_meds',JSON.stringify(meds))}catch(e){}};
+
+/* ---------------- RENDER: Interaktionskarte ---------------- */
+function refsHtml(x){const ids=[...new Set(x.refs)];return `<ol class="refs">${ids.map(r=>{const[t,u]=REF[r];return `<li>${u?`<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t)}</li>`}).join('')}<li>Drugs.com: <a href="${dcUrl(x.a)}" target="_blank" rel="noopener">${esc(x.a.n)}</a> · <a href="${dcUrl(x.b)}" target="_blank" rel="noopener">${esc(x.b.n)}</a></li></ol>`}
+function ixCard(x,open){return `<details class="ix"${open?' open':''}><summary><span class="bar" style="background:${SEVCOL[x.sev]}"></span><span style="flex:1"><h3>${esc(x.t)}</h3><div class="pr">${esc(x.a.n)} ↔ ${esc(x.b.n)}</div></span><span class="badge ${SEVC[x.sev]}">${SEV[x.sev]}</span></summary>
+<div class="ixb"><span class="lab">Wirkung</span><p>${esc(x.e)}</p><span class="lab">Massnahme</span><p>${esc(x.m)}</p><span class="lab">Referenzen</span>${refsHtml(x)}</div></details>`}
+
+/* ---------------- CHECK ---------------- */
+function renderCheck(){
+  $('#medsH').textContent=`Meine Medikamente (${meds.length})`;
+  $('#meds').innerHTML=meds.length?meds.map(id=>{const d=byId[id];return `<div class="row" style="cursor:default">${thumb(d)}<button class="t" data-d="${d.id}" style="border:0;background:none;text-align:left;cursor:pointer;padding:0"><b>${esc(d.n)}</b><span>${esc(d.b)} · ${esc(d.k)}</span></button><button class="rm" data-rm="${d.id}" aria-label="${esc(d.n)} entfernen"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`}).join(''):`<div class="empty"><svg viewBox="0 0 100 100">${formArt('T','#007aff')}</svg>Füge mindestens zwei Medikamente hinzu, um Wechselwirkungen zu prüfen.</div>`;
+  $('#sampleL').textContent=sample?'Beispiel-Liste – entferne die Einträge oder füge eigene hinzu.':'';
+  const res=[];for(let i=0;i<meds.length;i++)for(let j=i+1;j<meds.length;j++)res.push(...inter(byId[meds[i]],byId[meds[j]]));
+  res.sort((x,y)=>y.sev-x.sev);
+  const c=[0,0,0,0];res.forEach(r=>c[r.sev]++);
+  $('#sum').innerHTML=meds.length>1?[3,2,1,0].map(s=>`<div><b style="color:${SEVCOL[s]}">${c[s]}</b><span>${SEV[s]}</span></div>`).join(''):'';
+  $('#resW').classList.toggle('hide',meds.length<2);
+  $('#res').innerHTML=res.length?res.map((x,i)=>ixCard(x,i===0)).join(''):`<div class="grp"><div class="empty">Keine Wechselwirkung in dieser Datenbank gefunden.<br>Das schliesst eine Wechselwirkung nicht aus – Fachinformation prüfen.</div></div>`;
+  const n=c[3]+c[2];const tc=$('#tabCnt');tc.textContent=n;tc.classList.toggle('hide',!n);
+}
+function addMed(id){if(!meds.includes(id)){if(sample){sample=false}meds.push(id);save();renderCheck()}}
+const addIn=$('#addIn'),sg=$('#sugg');
+addIn.addEventListener('input',()=>{const r=search(addIn.value);sg.innerHTML=r.map(d=>`<button class="row" data-add="${d.id}" role="option">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)}</span></span>${meds.includes(d.id)?'<span style="color:var(--mut);font-size:14px">hinzugefügt</span>':''}</button>`).join('')||(addIn.value.trim()?'<div class="empty">Nicht in der Kernliste. Prüfe Compendium.ch.</div>':'');sg.classList.toggle('hide',!addIn.value.trim())});
+addIn.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=sg.querySelector('[data-add]');if(f)f.click()}if(e.key==='Escape'){sg.classList.add('hide')}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))sg.classList.add('hide')});
+
+/* ---------------- MEDI-INDEX ---------------- */
+function renderMedis(){
+  const q=$('#medQ').value;const list=q.trim()?search(q,200):[...D].sort((a,b)=>a.n.localeCompare(b.n,'de'));
+  const groups={};list.forEach(d=>{const L=q.trim()?'Treffer':norm(d.n)[0].toUpperCase();(groups[L]||=[]).push(d)});
+  const keys=Object.keys(groups);
+  $('#az').innerHTML=q.trim()?'':keys.map(k=>`<a href="#medis" data-l="${k}">${k}</a>`).join('');
+  $('#medList').innerHTML=keys.map(k=>`<div class="letter" id="L-${k}">${k}</div><div class="sec" style="margin-top:0"><div class="grp">${groups[k].map(d=>{const nI=(PART[d.id]||[]).length;return `<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)} · ${esc(d.k)}</span></span><span style="color:var(--mut);font-size:14px;white-space:nowrap">${nI} WW</span>${CH}</button>`}).join('')}</div></div>`).join('')||'<div class="empty">Kein Treffer.</div>';
+}
+$('#medQ').addEventListener('input',renderMedis);
+$('#az').addEventListener('click',e=>{const a=e.target.closest('[data-l]');if(!a)return;e.preventDefault();document.getElementById('L-'+a.dataset.l)?.scrollIntoView({behavior:'smooth'})});
+
+/* ---------------- KATEGORIEN ---------------- */
+function renderCats(){
+  const cnt={};D.forEach(d=>{const c=catOf(d);cnt[c]=(cnt[c]||0)+1});
+  $('#cats').innerHTML=Object.keys(CATS).filter(c=>cnt[c]).map(c=>`<button class="cat" data-cat="${c}" style="background:${CATS[c][1]}">${catIcon(c,34)}<span><b>${esc(CATS[c][0])}</b><br><span>${cnt[c]} Wirkstoffe</span></span></button>`).join('');
+}
+function openCat(c){
+  $('#catHome').classList.add('hide');$('#catDet').classList.remove('hide');$('#catT').textContent=CATS[c][0];
+  const cls={};D.filter(d=>catOf(d)===c).forEach(d=>(cls[d.k]||=[]).push(d));
+  $('#catList').innerHTML=Object.keys(cls).sort((a,b)=>a.localeCompare(b,'de')).map(k=>`<div class="sec"><div class="sh">${esc(k)}</div><div class="grp">${cls[k].sort((a,b)=>a.n.localeCompare(b.n,'de')).map(d=>`<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)}</span></span>${CH}</button>`).join('')}</div></div>`).join('')+'<div style="height:16px"></div>';
+  window.scrollTo(0,0);
+}
+$('#catBack').addEventListener('click',()=>{$('#catDet').classList.add('hide');$('#catHome').classList.remove('hide')});
+
+/* ---------------- WW-INDEX ---------------- */
+let wwSev=-1,wwN=60;
+function wwFilter(){const q=norm($('#wwQ').value.trim());return ALL.filter(o=>(wwSev<0||o.sev===wwSev)&&(!q||norm(o.a.n+' '+o.b.n+' '+o.a.b+' '+o.b.b).includes(q)||o.l.some(x=>norm(x.t+' '+x.grp).includes(q))))}
+function renderWW(){
+  const f=wwFilter();$('#wwCount').textContent=`${f.length.toLocaleString('de-CH')} Kombinationen`+(wwSev<0?` aus ${D.length} Wirkstoffen`:'');
+  $('#wwList').innerHTML=f.slice(0,wwN).map(o=>`<button class="row plain" data-p="${o.a.id}~${o.b.id}"><span class="t"><b>${esc(o.a.n)} ↔ ${esc(o.b.n)}</b><span>${esc(o.l.map(x=>x.t).join(' · '))}</span></span><span class="badge ${SEVC[o.sev]}">${SEV[o.sev]}</span>${CH}</button>`).join('')||'<div class="empty">Keine Einträge.</div>';
+  $('#wwMore').classList.toggle('hide',f.length<=wwN);
+}
+$('#wwQ').addEventListener('input',()=>{wwN=60;renderWW()});
+$('#wwSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;wwSev=+b.dataset.s;wwN=60;$('#wwSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderWW()});
+$('#wwMore').addEventListener('click',()=>{wwN+=60;renderWW()});
+
+/* ---------------- SHEET ---------------- */
+const sheet=$('#sheet'),scrim=$('#scrim');
+function openSheet(html){$('#shB').innerHTML=html;sheet.scrollTop=0;sheet.classList.add('on');scrim.classList.add('on')}
+function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on')}
+scrim.addEventListener('click',closeSheet);$('#shX').addEventListener('click',closeSheet);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+function drugSheet(id){
+  const d=byId[id];const ps=(PART[id]||[]).slice().sort((x,y)=>y.sev-x.sev);
+  const c=[0,0,0,0];ps.forEach(p=>c[p.sev]++);
+  const other=p=>p.a.id===id?p.b:p.a;
+  openSheet(`<div class="hero">${boxArt(d)}</div><div class="shT"><h2>${esc(d.n)}</h2><p>${esc(d.b)}</p></div>
+  <div class="sec"><button class="btn" data-add2="${d.id}">${meds.includes(id)?'Im Check enthalten ✓':'Zum Check hinzufügen'}</button></div>
+  <div class="sec"><div class="grp kv">
+   <div class="row plain"><span class="t"><b>Kategorie</b></span><span class="v">${esc(CATS[catOf(d)][0])}</span></div>
+   <div class="row plain"><span class="t"><b>Wirkstoffklasse</b></span><span class="v">${esc(d.k)}</span></div>
+   <div class="row plain"><span class="t"><b>ATC-Code</b></span><span class="v">${esc(d.atc)}</span></div>
+   <div class="row plain"><span class="t"><b>Darreichung</b></span><span class="v">${esc(FORMN[d.fm])}</span></div>
+   <div class="row plain"><span class="t"><b>Anwendung</b><span>${esc(d.ind)}</span></span></div></div></div>
+  <div class="sec"><div class="sh">Wechselwirkungen (${ps.length})</div>
+   <div class="sum" style="margin:0 0 10px">${[3,2,1,0].map(s=>`<div><b style="color:${SEVCOL[s]}">${c[s]}</b><span>${SEV[s]}</span></div>`).join('')}</div>
+   <div class="grp">${ps.slice(0,80).map(p=>{const o=other(p);return `<button class="row" data-p="${p.a.id}~${p.b.id}">${thumb(o)}<span class="t"><b>${esc(o.n)}</b><span>${esc(p.l[0].t)}</span></span><span class="badge ${SEVC[p.sev]}">${SEV[p.sev]}</span></button>`}).join('')||'<div class="empty">Keine Einträge in der Datenbank.</div>'}</div>
+   ${ps.length>80?`<p class="sf">Erste 80 von ${ps.length} – alle im WW-Index.</p>`:''}</div>
+  <div class="sec"><div class="sh">Mehr Informationen</div><div class="grp">
+   <a class="row plain" href="${compUrl(d)}" target="_blank" rel="noopener"><span class="t"><b>Compendium.ch</b><span>Präparate, Packungsbilder und Preise in der Schweiz</span></span>${CH}</a>
+   <a class="row plain" href="https://www.swissmedicinfo.ch/" target="_blank" rel="noopener"><span class="t"><b>Fachinformation (AIPS)</b><span>Offizielle Swissmedic-Arzneimittelinformation</span></span>${CH}</a>
+   <a class="row plain" href="${dcUrl(d)}" target="_blank" rel="noopener"><span class="t"><b>Drugs.com</b><span>${d.us?'Interaktions-Index des Wirkstoffs':'Suche (in den USA nicht zugelassen)'}</span></span>${CH}</a></div></div>`);
+}
+function pairSheet(key){
+  const[a,b]=key.split('~');const l=inter(byId[a],byId[b]);
+  openSheet(`<div class="shT" style="padding-top:0"><div style="display:flex;justify-content:center;gap:10px;margin-bottom:8px">${thumb(byId[a])}<span style="align-self:center;color:var(--mut)">↔</span>${thumb(byId[b])}</div><h2>${esc(byId[a].n)} + ${esc(byId[b].n)}</h2><p>${l.length} Mechanismus${l.length>1?'en':''} · höchster Grad: ${SEV[l[0].sev]}</p></div>
+  <div class="sec">${l.map(x=>ixCard(x,true)).join('')}</div>
+  <div class="sec"><div class="grp"><button class="row plain" data-d="${a}"><span class="t"><b>${esc(byId[a].n)}</b></span>${CH}</button><button class="row plain" data-d="${b}"><span class="t"><b>${esc(byId[b].n)}</b></span>${CH}</button></div></div>`);
+}
+
+/* ---------------- QUELLEN ---------------- */
+$('#nDrugs').textContent=D.filter(d=>d.fm!=='N').length;
+$('#refList').innerHTML=Object.values(REF).map(([t,u])=>u?`<a class="row plain" href="${u}" target="_blank" rel="noopener"><span class="t"><span style="color:var(--ink);font-size:15px">${esc(t)}</span></span>${CH}</a>`:`<div class="row plain" style="cursor:default"><span class="t"><span style="color:var(--ink);font-size:15px">${esc(t)}</span></span></div>`).join('');
+
+/* ---------------- ROUTING ---------------- */
+const VIEWS=['check','medis','kategorien','wechselwirkungen','chat','quellen'];
+function route(){const h=(location.hash||'#check').slice(1);const v=VIEWS.includes(h)?h:'check';
+  VIEWS.forEach(x=>$('#v-'+x).classList.toggle('hide',x!==v));
+  document.querySelectorAll('.tabbar a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  $('#comp').classList.toggle('hide',v!=='chat'||!chatOK);
+  if(v==='wechselwirkungen'&&!$('#wwList').innerHTML)renderWW();
+  if(v==='medis'&&!$('#medList').innerHTML)renderMedis();
+  closeSheet();
+}
+window.addEventListener('hashchange',route);
+
+/* ---------------- GLOBALE KLICKS ---------------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-add],[data-add2],[data-rm],[data-d],[data-p],[data-cat],[data-open],[data-go],[data-q]');if(!t)return;
+  if(t.dataset.add){addMed(t.dataset.add);addIn.value='';sg.classList.add('hide');addIn.blur()}
+  else if(t.dataset.add2){addMed(t.dataset.add2);t.textContent='Im Check enthalten ✓'}
+  else if(t.dataset.rm){meds=meds.filter(x=>x!==t.dataset.rm);sample=false;save();renderCheck()}
+  else if(t.dataset.d){drugSheet(t.dataset.d)}
+  else if(t.dataset.p){pairSheet(t.dataset.p)}
+  else if(t.dataset.cat){openCat(t.dataset.cat)}
+  else if(t.dataset.open){location.hash=t.dataset.open}
+  else if(t.dataset.go){location.hash=t.dataset.go}
+  else if(t.dataset.q){$('#chatIn').value=t.dataset.q;askChat()}
+});
+
+/* ---------------- CHAT (Claude) ---------------- */
+let chatOK=false,sampleFn=null,busy=false,ctrl=null;const hist=[];
+const QS=['Darf ich Ibuprofen zu Marcoumar nehmen?','Warum ist Simvastatin mit Klacid gefährlich?','Welche Schmerzmittel passen zu einem SSRI?','Prüfe meine Check-Liste und erkläre das Wichtigste'];
+$('#chips').innerHTML=QS.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
+const SYS=`Du bist der Assistent der App «Medi-Check CH» für Medikamente und Wechselwirkungen in der Schweiz. Antworte auf Deutsch (Schweizer Schreibweise, «ss» statt «ß»), knapp und verständlich (höchstens etwa 180 Wörter), ohne Markdown-Überschriften; **fett** ist erlaubt.
+Regeln:
+- Nutze für Wirkstoffe und Wechselwirkungen IMMER zuerst die Werkzeuge (suche_medikament, pruefe_wechselwirkungen, wechselwirkungen_von). Bei Markennamen zuerst suchen.
+- Stütze Aussagen zu Wechselwirkungen auf die Werkzeug-Ergebnisse und nenne am Ende unter «Quellen:» die Referenzen, die die Werkzeuge liefern (Titel kurz). Erfinde keine Studien oder Links.
+- Wenn ein Mittel nicht in der Datenbank ist, sage das klar und verweise auf Fachinformation (swissmedicinfo.ch) bzw. Apotheke.
+- Kein Eintrag bedeutet nicht, dass keine Wechselwirkung besteht.
+- Keine individuellen Dosierungsempfehlungen über die Angaben der Datenbank hinaus; bei konkreten Therapieentscheidungen auf Ärztin/Arzt oder Apotheke verweisen. Bei Notfallzeichen (z. B. Atemnot, starke Blutung, Bewusstseinsstörung) auf Notruf 144 bzw. Tox Info Suisse 145 hinweisen.`;
+const tools=[
+{name:'suche_medikament',description:'Sucht Wirkstoffe in der App-Datenbank nach Wirkstoff, Schweizer Markenname, ATC oder Klasse. Gibt id, Name, Marken, Klasse, ATC, Anwendung zurück.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:({query})=>search(String(query||''),8).map(d=>({id:d.id,name:d.n,marken:d.b,klasse:d.k,atc:d.atc,anwendung:d.ind}))},
+{name:'pruefe_wechselwirkungen',description:'Prüft alle Paare einer Liste von Wirkstoff-ids (aus suche_medikament) auf Wechselwirkungen. Gibt Schweregrad, Titel, Wirkung, Massnahme und Referenzen zurück.',inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}}},required:['ids']},execute:({ids})=>{const v=(ids||[]).filter(i=>byId[i]).slice(0,12);const out=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)inter(byId[v[i]],byId[v[j]]).forEach(x=>out.push({paar:x.a.n+' + '+x.b.n,schweregrad:SEV[x.sev],titel:x.t,wirkung:x.e,massnahme:x.m,referenzen:x.refs.map(r=>REF[r][0])}));return{unbekannte_ids:(ids||[]).filter(i=>!byId[i]),ergebnisse:out.slice(0,40)}}},
+{name:'wechselwirkungen_von',description:'Listet die Interaktionspartner eines Wirkstoffs (id) mit Schweregrad, sortiert nach Schwere. Optional min_schwere 0-3.',inputSchema:{type:'object',properties:{id:{type:'string'},min_schwere:{type:'number'}},required:['id']},execute:({id,min_schwere})=>{if(!byId[id])throw new Error('Unbekannte id');return (PART[id]||[]).filter(p=>p.sev>=(min_schwere||0)).sort((x,y)=>y.sev-x.sev).slice(0,40).map(p=>({partner:(p.a.id===id?p.b:p.a).n,schweregrad:SEV[p.sev],titel:p.l.map(x=>x.t).join('; ')}))}},
+{name:'meine_liste',description:'Gibt die Medikamente zurück, die der Nutzer im Check gespeichert hat (ids und Namen).',inputSchema:{type:'object',properties:{}},execute:()=>meds.map(i=>({id:i,name:byId[i].n}))}
+];
+function fmt(t){const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').split(/\n{2,}/);return lines.map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('')}
+function bubble(role,html){const b=document.createElement('div');b.className='bub '+role;b.innerHTML=html;$('#msgs').appendChild(b);b.scrollIntoView({block:'end',behavior:'smooth'});return b}
+async function askChat(){
+  const inp=$('#chatIn');const q=inp.value.trim();if(!q||busy||!sampleFn)return;
+  inp.value='';inp.style.height='';busy=true;$('#sendB').disabled=true;$('#chips').classList.add('hide');
+  bubble('u',fmt(q));hist.push({role:'user',content:q});
+  const b=bubble('a','<p style="color:var(--mut)">Denke nach…</p>');
+  const msgs=hist.map((m,i)=>i===0?{role:'user',content:SYS+'\n\nFrage: '+m.content}:m);
+  ctrl=new AbortController();
+  try{const r=await sampleFn(msgs,{tools,cache:false,signal:ctrl.signal,onText:({text})=>{b.innerHTML=fmt(text)}});
+    b.innerHTML=fmt(r.text||'');hist.push({role:'assistant',content:r.text||''});
+  }catch(err){hist.pop();const m=err&&err.code==='rate_limited'?'Zu viele Anfragen – bitte kurz warten.':err&&err.code==='not_granted'?'Der Chat wurde nicht freigegeben.':'Die Antwort konnte nicht geladen werden.';b.innerHTML=`<p style="color:var(--red)">${esc(m)}</p>`}
+  busy=false;$('#sendB').disabled=false;b.scrollIntoView({block:'end',behavior:'smooth'});
+}
+$('#chatF').addEventListener('submit',e=>{e.preventDefault();askChat()});
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();askChat()}});
+$('#chatIn').addEventListener('input',e=>{e.target.style.height='';e.target.style.height=Math.min(e.target.scrollHeight,120)+'px'});
+$('#chatClr').addEventListener('click',()=>{if(ctrl)ctrl.abort();hist.length=0;$('#msgs').innerHTML='<div class="bub a"><p>Neuer Chat. Was möchtest du wissen?</p></div>';$('#chips').classList.remove('hide')});
+
+/* ---------------- START ---------------- */
+if(window.MEDICHECK_NATIVE){document.querySelector('.tabbar a[data-t=chat]').remove();document.querySelector('.tabbar nav').style.gridTemplateColumns='repeat(4,minmax(0,1fr))'}
+$('#dateL').textContent=new Date().toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long'});
+renderCheck();renderCats();route();
+$('#chatNA').classList.remove('hide');
+(async()=>{for(let i=0;i<40&&!(window.claude&&window.claude.use);i++)await new Promise(r=>setTimeout(r,250));
+  try{const c=window.claude&&await window.claude.use('sample');if(c){sampleFn=c;chatOK=true;$('#chatNA').classList.add('hide');$('#comp').classList.toggle('hide',location.hash!=='#chat')}}catch(e){}})();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2f7bff"/><stop offset="1" stop-color="#0038b8"/></linearGradient>
+<radialGradient id="gl" cx=".3" cy=".2" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ee896"/><stop offset=".55" stop-color="#2fbf5c"/><stop offset="1" stop-color="#16903f"/></linearGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#eef2f8"/><stop offset="1" stop-color="#c9d3e3"/></linearGradient>
+<clipPath id="c"><rect x="152" y="392" width="720" height="240" rx="120"/></clipPath>
+<filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="34" stdDeviation="34" flood-color="#001a5c" flood-opacity=".45"/></filter>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<rect width="1024" height="1024" fill="url(#gl)"/>
+<g transform="rotate(-38 512 512)" filter="url(#sh)">
+ <g clip-path="url(#c)">
+  <rect x="152" y="392" width="360" height="240" fill="url(#g)"/>
+  <rect x="512" y="392" width="360" height="240" fill="url(#w)"/>
+  <rect x="200" y="424" width="620" height="44" rx="22" fill="#fff" opacity=".5"/>
+  <rect x="152" y="590" width="720" height="42" fill="#000" opacity=".06"/>
+ </g>
+ <rect x="509" y="392" width="6" height="240" fill="#0b3d1d" opacity=".18"/>
+</g>
+</svg>
