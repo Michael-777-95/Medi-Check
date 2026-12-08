@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Medi-Check CH</title>
-<meta name="claude:search" content="Blau-weisse Medikamenten-App im iOS-Stil mit grün-weissem Pillen-Logo für in der Schweiz zugelassene Wirkstoffe: Wechselwirkungs-Check für mehrere Medikamente, Medi-Index von A bis Z, Kategorien nach ATC, Wechselwirkungs-Index nach Schweregrad, KI-Chat mit Quellen. Jede Interaktion mit Mechanismus, Massnahme und Referenzen. Ähnlich einem Drugs.com Interaction Checker.">
+<meta name="claude:search" content="Blau-weisse Medikamenten-App im iOS-Stil mit grün-weissem Pillen-Logo und allen Swissmedic-Zulassungen für in der Schweiz zugelassene Wirkstoffe: Wechselwirkungs-Check für mehrere Medikamente, Medi-Index von A bis Z, Kategorien nach ATC, Wechselwirkungs-Index nach Schweregrad, KI-Chat mit Quellen. Jede Interaktion mit Mechanismus, Massnahme und Referenzen. Ähnlich einem Drugs.com Interaction Checker.">
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -107,9 +107,11 @@ a{color:var(--tint);text-decoration:none}button{font:inherit;color:inherit}
 .az a{flex:none;min-width:30px;padding:6px 0;text-align:center;font-size:14px;font-weight:600}
 </style>
 <section id="v-medis" class="hide">
-  <div class="nav"><div><small>Medi-Index</small><h1>Medikamente</h1></div></div>
-  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5" stroke-linecap="round"/></svg><input id="medQ" type="search" placeholder="Wirkstoff, Marke, ATC oder Klasse" aria-label="Medikamente durchsuchen"></div>
+  <div class="nav"><div><small>Medi-Index · alle Zulassungen</small><h1>Medikamente</h1></div></div>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5" stroke-linecap="round"/></svg><input id="medQ" type="search" placeholder="Präparat, Wirkstoff, ATC oder Zulassungs-Nr." aria-label="Medikamente durchsuchen"></div>
+  <div class="seg" id="medSeg"><button data-m="p" aria-pressed="true">Alle Präparate</button><button data-m="w" aria-pressed="false">Wirkstoffe mit WW-Daten</button></div>
   <div class="az scroll" id="az"></div>
+  <div class="sf" id="medCount" style="margin:4px 16px 6px"></div>
   <div id="medList"></div>
 </section>
 
@@ -169,7 +171,8 @@ a{color:var(--tint);text-decoration:none}button{font:inherit;color:inherit}
   <button class="back" data-go="check"><svg width="12" height="20" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M10 2 2 10l8 8" stroke-linecap="round" stroke-linejoin="round"/></svg>Check</button>
   <div class="nav"><h1>Quellen &amp; Hinweise</h1></div>
   <div class="sec"><div class="sh">Über die Daten</div><div class="grp" style="padding:12px 16px;font-size:15px">
-   <p style="margin:0 0 8px">Die Kernliste umfasst <b id="nDrugs"></b> häufig verwendete, in der Schweiz zugelassene Wirkstoffe (Stand der Zusammenstellung: Dezember 2026) sowie Alkohol und Grapefruit. Wechselwirkungen entstehen aus pharmakologischen Regeln (Enzyme, Transporter, additive Effekte) und aus einzeln hinterlegten Kombinationen. Jede Wechselwirkung nennt ihre Quellen.</p>
+   <p style="margin:0 0 8px"><b>Präparate:</b> Der Medi-Index enthält <b id="nProd"></b> in der Schweiz zugelassene Humanarzneimittel aus den offenen Daten von Swissmedic (opendata.swiss, «Open use»), Stand <span id="nStand"></span>: Name, Wirkstoffe, Zulassungsnummer, Abgabekategorie, Arzneiform, ATC-Code und Packungen.</p>
+   <p style="margin:0 0 8px"><b>Wechselwirkungen:</b> <b id="nDrugs"></b> häufig verwendete Wirkstoffe sowie Alkohol und Grapefruit haben hinterlegte Regeln (Enzyme, Transporter, additive Effekte) und einzeln geprüfte Kombinationen, jeweils mit Quellen. Präparate erben diese Regeln über ihren Wirkstoff oder ihre ATC-Wirkstoffklasse. Bei Präparaten ohne Daten (z. B. Homöopathika, Impfstoffe, seltene Wirkstoffe) zeigt die App das ausdrücklich an. Zusätzlich warnt die App, wenn zwei Präparate denselben Wirkstoff enthalten.</p>
    <p style="margin:0 0 8px">Die Schweregrade entsprechen ungefähr denen von Drugs.com: <i>Kontraindiziert</i> und <i>Schwer</i> ≈ Major, <i>Mittel</i> ≈ Moderate, <i>Gering</i> ≈ Minor. Die Texte sind eigenständig verfasst; Drugs.com ist für jeden Wirkstoff verlinkt.</p>
    <p style="margin:0 0 8px"><b>Medi-Check CH</b> – eine App von Michael Wachter.</p>
    <p style="margin:0">Massgeblich ist immer die aktuelle Fachinformation von Swissmedic (AIPS). Ob ein Präparat in der Schweiz zugelassen ist und welche Packungen es gibt, siehst du auf Compendium.ch. Die Bilder sind Symbolbilder, keine echten Packungen.</p></div></div>
@@ -209,6 +212,7 @@ a{color:var(--tint);text-decoration:none}button{font:inherit;color:inherit}
  <a href="#chat" data-t="chat"><svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M5 6.5h18a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5H12l-5 4v-4H5A1.5 1.5 0 0 1 3.5 18V8A1.5 1.5 0 0 1 5 6.5Z"/></svg>Chat</a>
 </nav></div>
 
+<script src="medis.js"></script>
 <script>
 {
 /* ---------------- DATEN ----------------
@@ -404,7 +408,13 @@ grapefruit|Grapefruit(saft)|Nahrungsmittel|–|Nahrungsmittel|Hemmt CYP3A4 im Da
 ethanol|Alkohol|Genussmittel|–|Genussmittel|Verstärkt Sedierung, beeinflusst Leber und Gerinnung|cns alc vkai_m|0|N`;
 
 const D=RAW.split('\n').map(l=>{const f=l.split('|');return{id:f[0],n:f[1],b:f[2],atc:f[3],k:f[4],ind:f[5],tg:new Set(f[6].split(' ').filter(Boolean)),us:f[7]==='1',fm:f[8]}});
-const byId=Object.fromEntries(D.map(d=>[d.id,d]));
+D.forEach(d=>{d.core=[d.id];d.src=d.fm==='N'?0:0});
+/* Alle zugelassenen Präparate (Swissmedic OGD) */
+const MED=window.MEDIS||null;
+const PR=MED?MED.p.map(r=>{const core=r[8]?r[8].split(' '):[];const c0=core[0];return{id:'p'+r[0],prod:1,zul:r[0],n:r[1],atc:r[2]||'',abg:r[3],form:r[4],inh:MED.inh[r[5]]||'',ind:r[6],subs:r[7],b:r[7]||'–',core,tg:new Set(r[9]?r[9].split(' '):[]),packs:r[10],jahr:r[11],src:r[12],typ:r[13],it:r[14],fm:r[15],st:r[16],k:'',us:0}}):[];
+const byId=Object.fromEntries(D.concat(PR).map(d=>[d.id,d]));
+PR.forEach(p=>{p.k=p.core.length?p.core.map(c=>byId[c].k).filter((v,i,a)=>a.indexOf(v)===i).join(' + '):(p.typ||'')});
+const ITEMS=D.filter(d=>d.fm!=='N').concat(PR,D.filter(d=>d.fm==='N'));
 
 /* ---------------- REFERENZEN ---------------- */
 const pm=q=>'https://pubmed.ncbi.nlm.nih.gov/?term='+encodeURIComponent(q);
@@ -567,8 +577,11 @@ function inter(A,B){
   if(A.id===B.id)return[];
   const g={};
   const put=(r,spec)=>{const cur=g[r[3]];if(!cur||r[2]>cur.r[2]||(r[2]===cur.r[2]&&spec))g[r[3]]={r,spec}};
+  const shared=A.core.filter(c=>B.core.includes(c));
+  if(shared.length)put(['','',2,'dup','Gleicher Wirkstoff doppelt','Beide Mittel enthalten '+shared.map(c=>byId[c].n).join(', ')+'. Wer beide nimmt, nimmt den Wirkstoff doppelt – Gefahr einer Überdosierung (z. B. Leberschäden bei Paracetamol, Blutungen bei Gerinnungshemmern).','Nur eines der beiden Präparate verwenden oder die Gesamtdosis mit Ärztin/Arzt oder Apotheke klären.',['fi']],true);
+  else if(A.prod&&B.prod&&A.atc&&A.atc.length===7&&A.atc===B.atc&&A.src!==1&&B.src!==1&&A.src!==4&&B.src!==4)put(['','',1,'dup','Gleicher Wirkstoff (gleicher ATC-Code)','Beide Präparate haben denselben ATC-Code '+A.atc+' und enthalten wahrscheinlich denselben Wirkstoff – Gefahr einer Doppeleinnahme.','Prüfen, ob beide nötig sind; Gesamtdosis mit Fachperson klären.',['fi']],true);
   for(const r of R){const[a,b]=r;if((A.tg.has(a)&&B.tg.has(b))||(A.tg.has(b)&&B.tg.has(a)))put(r,false)}
-  for(const s of SP[pairKey(A.id,B.id)]||[])put(s.slice(2).length?['','',...s.slice(2)]:s,true);
+  for(const ca of A.core)for(const cb of B.core)for(const s of SP[pairKey(ca,cb)]||[])put(['','',...s.slice(2)],true);
   return Object.values(g).map(x=>({sev:x.r[2],grp:x.r[3],t:x.r[4],e:x.r[5],m:x.r[6],refs:x.r[7],a:A,b:B})).sort((x,y)=>y.sev-x.sev);
 }
 /* Alle Paare vorberechnen */
@@ -580,18 +593,21 @@ ALL.sort((x,y)=>y.sev-x.sev||x.a.n.localeCompare(y.a.n,'de'));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-const dcUrl=d=>d.us?`https://www.drugs.com/drug-interactions/${d.id}.html`:`https://www.drugs.com/search.php?searchterm=${encodeURIComponent(d.n)}`;
-const compUrl=d=>`https://compendium.ch/search?q=${encodeURIComponent(d.n.split(/[ /(]/)[0])}`;
+const dcUrl=d=>d.prod?(d.core.length?dcUrl(byId[d.core[0]]):`https://www.drugs.com/search.php?searchterm=${encodeURIComponent((d.subs.split(' · ')[0]||d.n).replace(/(um|i)\b.*$/,''))}`):d.us?`https://www.drugs.com/drug-interactions/${d.id}.html`:`https://www.drugs.com/search.php?searchterm=${encodeURIComponent(d.n)}`;
+const compUrl=d=>`https://compendium.ch/search?q=${encodeURIComponent(d.prod?d.n.split(/[,(]/)[0].replace(/\s+\d.*$/,''):d.n.split(/[ /(]/)[0])}`;
 const CH='<svg class="chev" viewBox="0 0 9 14" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m1.5 1.5 5.5 5.5-5.5 5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function search(q,lim=8){q=norm(q.trim());if(!q)return[];const sc=d=>{const n=norm(d.n),b=norm(d.b);if(n.startsWith(q))return 0;if(b.split(/, ?/).some(x=>x.startsWith(q)))return 1;if(n.includes(q))return 2;if(b.includes(q)||norm(d.atc).startsWith(q)||norm(d.k).includes(q))return 3;return 9};return D.map(d=>[sc(d),d]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].n.localeCompare(b[1].n,'de')).slice(0,lim).map(x=>x[1])}
+ITEMS.forEach(d=>{d._n=norm(d.n);d._b=norm(d.b+' '+(d.inh||'')+' '+(d.zul||''));d._k=norm(d.k||'')});
+function search(q,lim=8,pool=ITEMS){q=norm(q.trim());if(!q)return[];const sc=d=>{if(d._n.startsWith(q)||d.zul===q)return d.prod?1:0;if(d._b.split(/ · |, ?/).some(x=>x.startsWith(q)))return 2;if(d._n.includes(q))return 3;if(d._b.includes(q)||d.atc.toLowerCase().startsWith(q)||d._k.includes(q))return 4;return 9};const out=[];for(const d of pool){const s=sc(d);if(s<9)out.push([s,d])}return out.sort((a,b)=>a[0]-b[0]||a[1].n.length-b[1].n.length||a[1].n.localeCompare(b[1].n,'de')).slice(0,lim).map(x=>x[1])}
+const ABG={A:'A – einmalige Abgabe auf ärztliche Verschreibung','A+':'A+ – Betäubungsmittelrezept',B:'B – Abgabe auf ärztliche Verschreibung','B/D':'B/D – je nach Packung B oder D',D:'D – Abgabe nach Fachberatung (Apotheke/Drogerie)',E:'E – frei verkäuflich'};
+const SRCN=['Interaktionsdaten über den Wirkstoff','Lokale Anwendung – systemische Wechselwirkungen meist nicht relevant','Interaktionsdaten über die Wirkstoffklasse (ATC)','Keine Interaktionsdaten hinterlegt – Fachinformation prüfen','Komplementärmedizin (z. B. Homöopathie) – keine Interaktionsdaten hinterlegt'];
 
 /* ---------------- KATEGORIEN ---------------- */
-const CATS={A:['Verdauung & Stoffwechsel','#0a5cff','M9 4h10v4H9zM7 8h14v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM11 14h6M14 11v6'],B:['Blut & Gerinnung','#1f6fff','M14 3.5S7 11.5 7 17a7 7 0 0 0 14 0c0-5.5-7-13.5-7-13.5Z'],C:['Herz & Kreislauf','#0047d6','M14 24S4 17.5 4 10.5A5.2 5.2 0 0 1 14 8a5.2 5.2 0 0 1 10 2.5C24 17.5 14 24 14 24ZM6 14h4l2-3 3 6 2-3h5'],D:['Haut','#2b7bff','M5 9a9 9 0 0 1 18 0v6a9 9 0 0 1-18 0zM10 12h.1M18 12h.1M11 17c1.5 1 4.5 1 6 0'],G:['Urogenital & Sexualhormone','#003fb8','M14 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM14 16v8M10 21h8'],H:['Hormone','#3d86ff','M14 4 6 8.5v9L14 22l8-4.5v-9ZM14 13v9M6 8.5l8 4.5 8-4.5'],J:['Infektionen','#0b52e0','M14 7a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM14 3v4M14 21v4M3 14h4M21 14h4M6.2 6.2l2.8 2.8M19 19l2.8 2.8M6.2 21.8 9 19M19 9l2.8-2.8'],L:['Immunsystem & Krebs','#1a63f0','M14 3.5 22.5 7v6.5c0 5-3.6 9.2-8.5 10.5-4.9-1.3-8.5-5.5-8.5-10.5V7Z'],M:['Muskeln, Knochen & Gelenke','#0036a3','M8.5 4.5a2.5 2.5 0 0 1 4 2.6l6 6a2.5 2.5 0 1 1 2.4 4l-1.4 1.4a2.5 2.5 0 1 1-4 2.4l-6-6a2.5 2.5 0 1 1-2.4-4Z'],N:['Nervensystem & Psyche','#4a90ff','M10 5a4 4 0 0 0-4 4 3.5 3.5 0 0 0-1 6.5A4 4 0 0 0 10 22h1V5Zm8 0a4 4 0 0 1 4 4 3.5 3.5 0 0 1 1 6.5A4 4 0 0 1 18 22h-1V5Z'],P:['Antiparasitäre Mittel','#0a4bc4','M6 18c3-1 4-6 8-6s5 5 8 6M14 12V5M10 7l4-2 4 2'],R:['Atemwege & Allergie','#2f74f5','M14 4v9M14 13c-2 0-3-2-5-2s-4 3-4 7 1 5 3 5 6-2 6-6M14 13c2 0 3-2 5-2s4 3 4 7-1 5-3 5-6-2-6-6'],X:['Nahrungs- & Genussmittel','#0d5ae8','M9 4h10l-1.5 19a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1ZM9.6 10h8.8']};
-const catOf=d=>CATS[d.atc[0]]?d.atc[0]:'X';
+const CATS={A:['Verdauung & Stoffwechsel','#0a5cff','M9 4h10v4H9zM7 8h14v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1zM11 14h6M14 11v6'],B:['Blut & Gerinnung','#1f6fff','M14 3.5S7 11.5 7 17a7 7 0 0 0 14 0c0-5.5-7-13.5-7-13.5Z'],C:['Herz & Kreislauf','#0047d6','M14 24S4 17.5 4 10.5A5.2 5.2 0 0 1 14 8a5.2 5.2 0 0 1 10 2.5C24 17.5 14 24 14 24ZM6 14h4l2-3 3 6 2-3h5'],D:['Haut','#2b7bff','M5 9a9 9 0 0 1 18 0v6a9 9 0 0 1-18 0zM10 12h.1M18 12h.1M11 17c1.5 1 4.5 1 6 0'],G:['Urogenital & Sexualhormone','#003fb8','M14 4a6 6 0 1 1 0 12 6 6 0 0 1 0-12ZM14 16v8M10 21h8'],H:['Hormone','#3d86ff','M14 4 6 8.5v9L14 22l8-4.5v-9ZM14 13v9M6 8.5l8 4.5 8-4.5'],J:['Infektionen','#0b52e0','M14 7a7 7 0 1 1 0 14 7 7 0 0 1 0-14ZM14 3v4M14 21v4M3 14h4M21 14h4M6.2 6.2l2.8 2.8M19 19l2.8 2.8M6.2 21.8 9 19M19 9l2.8-2.8'],L:['Immunsystem & Krebs','#1a63f0','M14 3.5 22.5 7v6.5c0 5-3.6 9.2-8.5 10.5-4.9-1.3-8.5-5.5-8.5-10.5V7Z'],M:['Muskeln, Knochen & Gelenke','#0036a3','M8.5 4.5a2.5 2.5 0 0 1 4 2.6l6 6a2.5 2.5 0 1 1 2.4 4l-1.4 1.4a2.5 2.5 0 1 1-4 2.4l-6-6a2.5 2.5 0 1 1-2.4-4Z'],N:['Nervensystem & Psyche','#4a90ff','M10 5a4 4 0 0 0-4 4 3.5 3.5 0 0 0-1 6.5A4 4 0 0 0 10 22h1V5Zm8 0a4 4 0 0 1 4 4 3.5 3.5 0 0 1 1 6.5A4 4 0 0 1 18 22h-1V5Z'],P:['Antiparasitäre Mittel','#0a4bc4','M6 18c3-1 4-6 8-6s5 5 8 6M14 12V5M10 7l4-2 4 2'],R:['Atemwege & Allergie','#2f74f5','M14 4v9M14 13c-2 0-3-2-5-2s-4 3-4 7 1 5 3 5 6-2 6-6M14 13c2 0 3-2 5-2s4 3 4 7-1 5-3 5-6-2-6-6'],S:['Augen & Ohren','#1d5fd1','M3 14s4-7 11-7 11 7 11 7-4 7-11 7S3 14 3 14ZM14 11a3 3 0 1 1 0 6 3 3 0 0 1 0-6Z'],V:['Verschiedenes, Diagnostika & Allergene','#2a6df4','M10 4h8M11 4v7l-5 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-5-10V4M8.5 17h11'],Z:['Ohne ATC-Code','#1450c8','M14 4a10 10 0 1 1 0 20 10 10 0 0 1 0-20ZM11 11a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.5v.7M14 19v.2'],X:['Nahrungs- & Genussmittel','#0d5ae8','M9 4h10l-1.5 19a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1ZM9.6 10h8.8']};
+const catOf=d=>d.atc&&CATS[d.atc[0]]&&d.atc[0]!=='X'&&d.atc[0]!=='Z'?d.atc[0]:(d.fm==='N'?'X':'Z');
 function catIcon(c,size=28){const[_,col,p]=CATS[c];return `<svg viewBox="0 0 28 28" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${p}"/></svg>`}
 
 /* ---------------- SYMBOLBILDER: Packung + Darreichungsform ---------------- */
-const FORMN={T:'Tabletten',K:'Kapseln',I:'Injektion / Pen',S:'Spray / Inhalator',P:'Pflaster',L:'Lösung / Tropfen',G:'Granulat / Beutel',N:'Nahrungs-/Genussmittel'};
+const FORMN={C:'Creme / Gel / Salbe',T:'Tabletten',K:'Kapseln',I:'Injektion / Pen',S:'Spray / Inhalator',P:'Pflaster',L:'Lösung / Tropfen',G:'Granulat / Beutel',N:'Nahrungs-/Genussmittel'};
 function formArt(f,col){
   const lt='#fff';
   switch(f){
@@ -601,13 +617,14 @@ function formArt(f,col){
   case 'P':return `<g><rect x="16" y="24" width="68" height="52" rx="12" fill="#f2e6d9"/><rect x="30" y="34" width="40" height="32" rx="7" fill="${col}" opacity=".85"/><g fill="#d9c7b3">${[0,1,2,3].map(i=>`<circle cx="${24+i*0}" cy="${32+i*12}" r="1.6"/><circle cx="${76}" cy="${32+i*12}" r="1.6"/>`).join('')}</g></g>`;
   case 'L':return `<g><rect x="42" y="12" width="16" height="12" rx="3" fill="#636366"/><path d="M38 24h24v6l6 8v38a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6V38l6-8Z" fill="#a0522d" opacity=".9"/><rect x="34" y="44" width="32" height="24" rx="3" fill="#fff"/><rect x="38" y="50" width="24" height="4" rx="2" fill="${col}"/><rect x="38" y="58" width="16" height="3" rx="1.5" fill="#c7c7cc"/></g>`;
   case 'G':return `<g><path d="M24 18h52l-4 8 4 8-4 8 4 8-4 8 4 8-4 8 4 8H24l4-8-4-8 4-8-4-8 4-8-4-8 4-8Z" fill="${col}"/><rect x="34" y="34" width="32" height="20" rx="4" fill="#fff" opacity=".85"/><g fill="${col}">${[0,1,2,3,4].map(i=>`<circle cx="${40+i*5}" cy="${44+(i%2)*3}" r="1.6"/>`).join('')}</g></g>`;
+  case 'C':return `<g transform="rotate(-30 50 50)"><path d="M14 40h50l10 4v12l-10 4H14l-4-10Z" fill="#fff" stroke="#c7c7cc" stroke-width="2"/><rect x="22" y="44" width="34" height="12" rx="3" fill="${col}"/><rect x="74" y="44" width="14" height="12" rx="3" fill="#8e8e93"/></g>`;
   case 'N':return `<g><path d="M30 18h40l-5 58a5 5 0 0 1-5 4H40a5 5 0 0 1-5-4Z" fill="#fff" stroke="#c7c7cc" stroke-width="2"/><path d="M33 40h34l-3 36a4 4 0 0 1-4 3H40a4 4 0 0 1-4-3Z" fill="${col}" opacity=".75"/><circle cx="64" cy="20" r="11" fill="#ffb3a7"/><circle cx="64" cy="20" r="8" fill="#ff7b6b"/></g>`;
   default:return `<g><ellipse cx="44" cy="58" rx="26" ry="9" fill="#000" opacity=".08"/><circle cx="44" cy="48" r="24" fill="#fff" stroke="#d1d1d6" stroke-width="2"/><circle cx="44" cy="46" r="20" fill="#f7f7f9"/><path d="M28 46h32" stroke="#d1d1d6" stroke-width="2.5" stroke-linecap="round"/><g transform="translate(58 50)"><ellipse cx="14" cy="18" rx="16" ry="6" fill="#000" opacity=".08"/><rect x="-2" y="0" width="32" height="16" rx="8" fill="${col}"/><rect x="3" y="3" width="12" height="3" rx="1.5" fill="#fff" opacity=".5"/></g></g>`;
   }
 }
 function thumb(d){const c=catOf(d),col=CATS[c][1];return `<span class="ico" style="background:${col}1f"><svg viewBox="0 0 100 100">${formArt(d.fm,col)}</svg></span>`}
 function boxArt(d){
-  const c=catOf(d),col=CATS[c][1];const nm=d.n.length>22?d.n.slice(0,21)+'…':d.n;const fs=nm.length>15?15:19;
+  const c=catOf(d),col=CATS[c][1];const bn=d.prod?d.n.split(',')[0]:d.n;const nm=bn.length>22?bn.slice(0,21)+'…':bn;const fs=nm.length>15?15:19;
   return `<svg viewBox="0 0 380 210" role="img" aria-label="Symbolbild: Packung und ${esc(FORMN[d.fm])} von ${esc(d.n)}">
   <defs><linearGradient id="gtop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#ececf1"/></linearGradient></defs>
   <ellipse cx="160" cy="192" rx="150" ry="10" fill="#000" opacity=".1"/>
@@ -615,7 +632,7 @@ function boxArt(d){
   <rect x="30" y="60" width="210" height="30" fill="${col}"/><rect x="30" y="170" width="210" height="12" fill="${col}" opacity=".35"/>
   <text x="44" y="80" font-family="-apple-system,Inter,sans-serif" font-size="11" font-weight="600" fill="#fff" letter-spacing=".5">${esc(CATS[c][0].toUpperCase().slice(0,30))}</text>
   <text x="44" y="${fs>15?118:116}" font-family="-apple-system,Inter,sans-serif" font-size="${fs}" font-weight="800" fill="#1c1c1e">${esc(nm)}</text>
-  <text x="44" y="138" font-family="-apple-system,Inter,sans-serif" font-size="11" fill="#6c6c70">${esc(FORMN[d.fm])} · ATC ${esc(d.atc)}</text>
+  <text x="44" y="138" font-family="-apple-system,Inter,sans-serif" font-size="11" fill="#6c6c70">${esc(FORMN[d.fm]||'')}${d.atc?' · ATC '+esc(d.atc):''}</text>
   <text x="44" y="160" font-family="-apple-system,Inter,sans-serif" font-size="10" fill="#8e8e93">Symbolbild</text>`}
   <g transform="${d.fm==='N'?'translate(110 30) scale(1.5)':'translate(238 78) scale(1.25)'}">${formArt(d.fm,col)}</g></svg>`;
 }
@@ -634,42 +651,61 @@ function ixCard(x,open){return `<details class="ix"${open?' open':''}><summary><
 /* ---------------- CHECK ---------------- */
 function renderCheck(){
   $('#medsH').textContent=`Meine Medikamente (${meds.length})`;
-  $('#meds').innerHTML=meds.length?meds.map(id=>{const d=byId[id];return `<div class="row" style="cursor:default">${thumb(d)}<button class="t" data-d="${d.id}" style="border:0;background:none;text-align:left;cursor:pointer;padding:0"><b>${esc(d.n)}</b><span>${esc(d.b)} · ${esc(d.k)}</span></button><button class="rm" data-rm="${d.id}" aria-label="${esc(d.n)} entfernen"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`}).join(''):`<div class="empty"><svg viewBox="0 0 100 100">${formArt('T','#007aff')}</svg>Füge mindestens zwei Medikamente hinzu, um Wechselwirkungen zu prüfen.</div>`;
+  $('#meds').innerHTML=meds.length?meds.map(id=>{const d=byId[id];return `<div class="row" style="cursor:default">${thumb(d)}<button class="t" data-d="${d.id}" style="border:0;background:none;text-align:left;cursor:pointer;padding:0"><b>${esc(d.n)}</b><span>${esc(d.prod?d.subs||d.typ||'–':d.b+' · '+d.k)}</span></button><button class="rm" data-rm="${d.id}" aria-label="${esc(d.n)} entfernen"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M7.5 12h9" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>`}).join(''):`<div class="empty"><svg viewBox="0 0 100 100">${formArt('T','#007aff')}</svg>Füge mindestens zwei Medikamente hinzu, um Wechselwirkungen zu prüfen.</div>`;
   $('#sampleL').textContent=sample?'Beispiel-Liste – entferne die Einträge oder füge eigene hinzu.':'';
   const res=[];for(let i=0;i<meds.length;i++)for(let j=i+1;j<meds.length;j++)res.push(...inter(byId[meds[i]],byId[meds[j]]));
   res.sort((x,y)=>y.sev-x.sev);
   const c=[0,0,0,0];res.forEach(r=>c[r.sev]++);
   $('#sum').innerHTML=meds.length>1?[3,2,1,0].map(s=>`<div><b style="color:${SEVCOL[s]}">${c[s]}</b><span>${SEV[s]}</span></div>`).join(''):'';
   $('#resW').classList.toggle('hide',meds.length<2);
-  $('#res').innerHTML=res.length?res.map((x,i)=>ixCard(x,i===0)).join(''):`<div class="grp"><div class="empty">Keine Wechselwirkung in dieser Datenbank gefunden.<br>Das schliesst eine Wechselwirkung nicht aus – Fachinformation prüfen.</div></div>`;
+  const nod=meds.map(i=>byId[i]).filter(d=>d.src>=1);
+  $('#res').innerHTML=(res.length?res.map((x,i)=>ixCard(x,i===0)).join(''):`<div class="grp"><div class="empty">Keine Wechselwirkung in dieser Datenbank gefunden.<br>Das schliesst eine Wechselwirkung nicht aus – Fachinformation prüfen.</div></div>`)+(nod.length?`<div class="grp" style="margin-top:10px;padding:12px 16px;font-size:14px"><b style="display:block;margin-bottom:4px">Eingeschränkt geprüft</b>${nod.map(d=>`<div style="margin:4px 0">${esc(d.n)}: <span style="color:var(--mut)">${esc(SRCN[d.src])}</span></div>`).join('')}</div>`:'');
   const n=c[3]+c[2];const tc=$('#tabCnt');tc.textContent=n;tc.classList.toggle('hide',!n);
 }
 function addMed(id){if(!meds.includes(id)){if(sample){sample=false}meds.push(id);save();renderCheck()}}
 const addIn=$('#addIn'),sg=$('#sugg');
-addIn.addEventListener('input',()=>{const r=search(addIn.value);sg.innerHTML=r.map(d=>`<button class="row" data-add="${d.id}" role="option">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)}</span></span>${meds.includes(d.id)?'<span style="color:var(--mut);font-size:14px">hinzugefügt</span>':''}</button>`).join('')||(addIn.value.trim()?'<div class="empty">Nicht in der Kernliste. Prüfe Compendium.ch.</div>':'');sg.classList.toggle('hide',!addIn.value.trim())});
+addIn.addEventListener('input',()=>{const r=search(addIn.value,12);sg.innerHTML=r.map(d=>`<button class="row" data-add="${d.id}" role="option">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.prod?(d.subs||d.typ||'')+' · Präparat':'Wirkstoff · '+d.b)}</span></span>${meds.includes(d.id)?'<span style="color:var(--mut);font-size:14px">hinzugefügt</span>':''}</button>`).join('')||(addIn.value.trim()?'<div class="empty">Kein zugelassenes Präparat gefunden.</div>':'');sg.classList.toggle('hide',!addIn.value.trim())});
 addIn.addEventListener('keydown',e=>{if(e.key==='Enter'){const f=sg.querySelector('[data-add]');if(f)f.click()}if(e.key==='Escape'){sg.classList.add('hide')}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))sg.classList.add('hide')});
 
 /* ---------------- MEDI-INDEX ---------------- */
+let medMode='p',medL='',medN=100;
+function prodRow(d){return `<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.subs||d.typ||'–')}${d.abg?' · Abgabe '+esc(d.abg):''}</span></span>${CH}</button>`}
 function renderMedis(){
-  const q=$('#medQ').value;const list=q.trim()?search(q,200):[...D].sort((a,b)=>a.n.localeCompare(b.n,'de'));
+  if(medMode==='p'){const q=$('#medQ').value.trim();
+    const list=q?search(q,2000,PR):PR.filter(d=>!medL||(medL==='#'?!/^[a-z]/.test(d._n):d._n[0]===medL.toLowerCase()));
+    $('#az').innerHTML=q?'':['','#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(k=>`<a href="#medis" data-l2="${k}" style="${k===medL?'color:#fff;background:var(--blue);border-radius:8px':''}">${k||'Alle'}</a>`).join('');
+    $('#medCount').textContent=PR.length?`${list.length.toLocaleString('de-CH')} von ${PR.length.toLocaleString('de-CH')} zugelassenen Präparaten · Swissmedic, Stand ${MED.stand.split('-').reverse().join('.')}`:'Präparate-Daten nicht geladen.';
+    $('#medList').innerHTML=`<div class="sec" style="margin-top:4px"><div class="grp">${list.slice(0,medN).map(prodRow).join('')||'<div class="empty">Kein Treffer.</div>'}</div></div>`+(list.length>medN?`<div class="sec"><button class="btn sec2" id="medMore">Weitere ${Math.min(100,list.length-medN)} laden</button></div>`:'');
+    return}
+  $('#medCount').textContent=`${D.filter(d=>d.fm!=='N').length} Wirkstoffe mit hinterlegten Wechselwirkungen`;
+  const q=$('#medQ').value;const list=q.trim()?search(q,200,D):[...D].sort((a,b)=>a.n.localeCompare(b.n,'de'));
   const groups={};list.forEach(d=>{const L=q.trim()?'Treffer':norm(d.n)[0].toUpperCase();(groups[L]||=[]).push(d)});
   const keys=Object.keys(groups);
   $('#az').innerHTML=q.trim()?'':keys.map(k=>`<a href="#medis" data-l="${k}">${k}</a>`).join('');
   $('#medList').innerHTML=keys.map(k=>`<div class="letter" id="L-${k}">${k}</div><div class="sec" style="margin-top:0"><div class="grp">${groups[k].map(d=>{const nI=(PART[d.id]||[]).length;return `<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)} · ${esc(d.k)}</span></span><span style="color:var(--mut);font-size:14px;white-space:nowrap">${nI} WW</span>${CH}</button>`}).join('')}</div></div>`).join('')||'<div class="empty">Kein Treffer.</div>';
 }
-$('#medQ').addEventListener('input',renderMedis);
+$('#medQ').addEventListener('input',()=>{medN=100;renderMedis()});
+$('#medSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;medMode=b.dataset.m;medN=100;$('#medSeg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMedis()});
+$('#medList').addEventListener('click',e=>{if(e.target.id==='medMore'){medN+=100;renderMedis()}});
+$('#az').addEventListener('click',e=>{const a=e.target.closest('[data-l2]');if(!a)return;e.preventDefault();medL=a.dataset.l2;medN=100;renderMedis()});
 $('#az').addEventListener('click',e=>{const a=e.target.closest('[data-l]');if(!a)return;e.preventDefault();document.getElementById('L-'+a.dataset.l)?.scrollIntoView({behavior:'smooth'})});
 
 /* ---------------- KATEGORIEN ---------------- */
 function renderCats(){
-  const cnt={};D.forEach(d=>{const c=catOf(d);cnt[c]=(cnt[c]||0)+1});
-  $('#cats').innerHTML=Object.keys(CATS).filter(c=>cnt[c]).map(c=>`<button class="cat" data-cat="${c}" style="background:${CATS[c][1]}">${catIcon(c,34)}<span><b>${esc(CATS[c][0])}</b><br><span>${cnt[c]} Wirkstoffe</span></span></button>`).join('');
+  const cnt={},cp={};D.forEach(d=>{const c=catOf(d);cnt[c]=(cnt[c]||0)+1});PR.forEach(d=>{const c=catOf(d);cp[c]=(cp[c]||0)+1});
+  $('#cats').innerHTML=Object.keys(CATS).filter(c=>cnt[c]||cp[c]).map(c=>`<button class="cat" data-cat="${c}" style="background:${CATS[c][1]}">${catIcon(c,34)}<span><b>${esc(CATS[c][0])}</b><br><span>${cp[c]?(cp[c]).toLocaleString('de-CH')+' Präparate':''}${cp[c]&&cnt[c]?' · ':''}${cnt[c]?cnt[c]+' Wirkstoffe':''}</span></span></button>`).join('');
 }
+let CATP={};
 function openCat(c){
   $('#catHome').classList.add('hide');$('#catDet').classList.remove('hide');$('#catT').textContent=CATS[c][0];
   const cls={};D.filter(d=>catOf(d)===c).forEach(d=>(cls[d.k]||=[]).push(d));
-  $('#catList').innerHTML=Object.keys(cls).sort((a,b)=>a.localeCompare(b,'de')).map(k=>`<div class="sec"><div class="sh">${esc(k)}</div><div class="grp">${cls[k].sort((a,b)=>a.n.localeCompare(b.n,'de')).map(d=>`<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)}</span></span>${CH}</button>`).join('')}</div></div>`).join('')+'<div style="height:16px"></div>';
+  const grp={};PR.filter(d=>catOf(d)===c).forEach(d=>{const ps=(d.it||'').split('.');const key=ps.length>2?ps[0]+'.'+ps[1]+'.':'–';(grp[key]||=[]).push(d)});
+  CATP=grp;
+  const ks=Object.keys(cls).sort((a,b)=>a.localeCompare(b,'de'));
+  $('#catList').innerHTML=(ks.length?`<div class="sec"><div class="sh">Wirkstoffe mit Wechselwirkungs-Daten</div>${ks.map(k=>`<details class="ix"><summary><span style="flex:1"><h3>${esc(k)}</h3></span><span class="badge s0">${cls[k].length}</span></summary><div class="grp" style="border-radius:0">${cls[k].sort((a,b)=>a.n.localeCompare(b.n,'de')).map(d=>`<button class="row" data-d="${d.id}">${thumb(d)}<span class="t"><b>${esc(d.n)}</b><span>${esc(d.b)}</span></span>${CH}</button>`).join('')}</div></details>`).join('')}</div>`:'')
+   +(Object.keys(grp).length?`<div class="sec"><div class="sh">Alle Präparate nach Indikationsgruppe</div>${Object.keys(grp).sort().map(k=>`<details class="ix" data-cg="${esc(k)}"><summary><span style="flex:1"><h3>${esc((MED&&MED.it[k])||'Ohne Indikationsgruppe')}</h3></span><span class="badge s0">${grp[k].length}</span></summary><div class="grp cgl" style="border-radius:0"></div></details>`).join('')}</div>`:'')+'<div style="height:16px"></div>';
+  $('#catList').querySelectorAll('details[data-cg]').forEach(dt=>dt.addEventListener('toggle',()=>{const l=dt.querySelector('.cgl');if(dt.open&&!l.innerHTML){const a=CATP[dt.dataset.cg];l.innerHTML=a.slice(0,300).map(prodRow).join('')+(a.length>300?`<div class="sf" style="padding:10px 16px">Erste 300 von ${a.length} – nutze die Suche im Medi-Index.</div>`:'')}}));
   window.scrollTo(0,0);
 }
 $('#catBack').addEventListener('click',()=>{$('#catDet').classList.add('hide');$('#catHome').classList.remove('hide')});
@@ -693,7 +729,7 @@ function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on')}
 scrim.addEventListener('click',closeSheet);$('#shX').addEventListener('click',closeSheet);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 function drugSheet(id){
-  const d=byId[id];const ps=(PART[id]||[]).slice().sort((x,y)=>y.sev-x.sev);
+  const d=byId[id];if(d.prod)return prodSheet(d);const ps=(PART[id]||[]).slice().sort((x,y)=>y.sev-x.sev);
   const c=[0,0,0,0];ps.forEach(p=>c[p.sev]++);
   const other=p=>p.a.id===id?p.b:p.a;
   openSheet(`<div class="hero">${boxArt(d)}</div><div class="shT"><h2>${esc(d.n)}</h2><p>${esc(d.b)}</p></div>
@@ -713,6 +749,21 @@ function drugSheet(id){
    <a class="row plain" href="https://www.swissmedicinfo.ch/" target="_blank" rel="noopener"><span class="t"><b>Fachinformation (AIPS)</b><span>Offizielle Swissmedic-Arzneimittelinformation</span></span>${CH}</a>
    <a class="row plain" href="${dcUrl(d)}" target="_blank" rel="noopener"><span class="t"><b>Drugs.com</b><span>${d.us?'Interaktions-Index des Wirkstoffs':'Suche (in den USA nicht zugelassen)'}</span></span>${CH}</a></div></div>`);
 }
+function prodSheet(d){
+  const kv=(k,v)=>v?`<div class="row plain"><span class="t"><b>${k}</b></span><span class="v">${esc(v)}</span></div>`:'';
+  const kvl=(k,v)=>v?`<div class="row plain"><span class="t"><b>${k}</b><span>${esc(v)}</span></span></div>`:'';
+  const partners=[];d.core.forEach(c=>(PART[c]||[]).forEach(p=>partners.push(p)));partners.sort((x,y)=>y.sev-x.sev);
+  openSheet(`<div class="hero">${boxArt(d)}</div><div class="shT"><h2 style="font-size:24px">${esc(d.n)}</h2><p>${esc(d.inh)}</p></div>
+  <div class="sec"><button class="btn" data-add2="${d.id}">${meds.includes(d.id)?'Im Check enthalten ✓':'Zum Check hinzufügen'}</button></div>
+  <div class="sec"><div class="grp kv">${kvl('Wirkstoffe',d.subs||'–')}${kv('Zulassungs-Nr.',d.zul)}${kv('Abgabekategorie',ABG[d.abg]||d.abg)}${kv('Arzneiform',d.form)}${kv('ATC-Code',d.atc)}${kv('Kategorie',CATS[catOf(d)][0])}${kv('Art',d.typ)}${kv('Erstzulassung',d.jahr)}${kvl('Anwendungsgebiet',d.ind)}${kvl('Stärken',d.st)}${kvl('Packungen',d.packs)}</div></div>
+  <div class="sec"><div class="sh">Wechselwirkungen</div><div class="grp" style="padding:12px 16px;font-size:15px"><b>${esc(SRCN[d.src])}</b>${d.core.length?`<div style="margin-top:6px">${d.core.map(c=>`<button class="chip" data-d="${c}" style="margin:4px 6px 0 0">${esc(byId[c].n)} – ${(PART[c]||[]).length} Wechselwirkungen</button>`).join('')}</div>`:''}</div>
+   ${partners.length?`<div class="grp" style="margin-top:10px">${partners.slice(0,40).map(p=>{const self=d.core.includes(p.a.id)?p.a:p.b;const o=self===p.a?p.b:p.a;return `<button class="row" data-p="${p.a.id}~${p.b.id}">${thumb(o)}<span class="t"><b>${esc(o.n)}</b><span>${esc(p.l[0].t)}</span></span><span class="badge ${SEVC[p.sev]}">${SEV[p.sev]}</span></button>`}).join('')}</div>${partners.length>40?`<p class="sf">Erste 40 von ${partners.length}. Für Präparate: im Check kombinieren.</p>`:''}`:''}</div>
+  <div class="sec"><div class="sh">Mehr Informationen</div><div class="grp">
+   <a class="row plain" href="${compUrl(d)}" target="_blank" rel="noopener"><span class="t"><b>Compendium.ch</b><span>Packungsbilder, Preise und Fachinformation</span></span>${CH}</a>
+   <a class="row plain" href="https://www.swissmedicinfo.ch/" target="_blank" rel="noopener"><span class="t"><b>Fachinformation (AIPS)</b><span>Offizielle Swissmedic-Arzneimittelinformation</span></span>${CH}</a>
+   <a class="row plain" href="${dcUrl(d)}" target="_blank" rel="noopener"><span class="t"><b>Drugs.com</b><span>Interaktionen des Wirkstoffs (englisch)</span></span>${CH}</a></div></div>
+  <p class="sf">Quelle der Zulassungsdaten: ${esc(MED.quelle)}, Stand ${esc(MED.stand.split('-').reverse().join('.'))}.</p>`);
+}
 function pairSheet(key){
   const[a,b]=key.split('~');const l=inter(byId[a],byId[b]);
   openSheet(`<div class="shT" style="padding-top:0"><div style="display:flex;justify-content:center;gap:10px;margin-bottom:8px">${thumb(byId[a])}<span style="align-self:center;color:var(--mut)">↔</span>${thumb(byId[b])}</div><h2>${esc(byId[a].n)} + ${esc(byId[b].n)}</h2><p>${l.length} Mechanismus${l.length>1?'en':''} · höchster Grad: ${SEV[l[0].sev]}</p></div>
@@ -721,7 +772,7 @@ function pairSheet(key){
 }
 
 /* ---------------- QUELLEN ---------------- */
-$('#nDrugs').textContent=D.filter(d=>d.fm!=='N').length;
+$('#nDrugs').textContent=D.filter(d=>d.fm!=='N').length;$('#nProd').textContent=PR.length.toLocaleString('de-CH');$('#nStand').textContent=MED?MED.stand.split('-').reverse().join('.'):'–';
 $('#refList').innerHTML=Object.values(REF).map(([t,u])=>u?`<a class="row plain" href="${u}" target="_blank" rel="noopener"><span class="t"><span style="color:var(--ink);font-size:15px">${esc(t)}</span></span>${CH}</a>`:`<div class="row plain" style="cursor:default"><span class="t"><span style="color:var(--ink);font-size:15px">${esc(t)}</span></span></div>`).join('');
 
 /* ---------------- ROUTING ---------------- */
@@ -756,16 +807,16 @@ const QS=['Darf ich Ibuprofen zu Marcoumar nehmen?','Warum ist Simvastatin mit K
 $('#chips').innerHTML=QS.map(q=>`<button class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('');
 const SYS=`Du bist der Assistent der App «Medi-Check CH» für Medikamente und Wechselwirkungen in der Schweiz. Antworte auf Deutsch (Schweizer Schreibweise, «ss» statt «ß»), knapp und verständlich (höchstens etwa 180 Wörter), ohne Markdown-Überschriften; **fett** ist erlaubt.
 Regeln:
-- Nutze für Wirkstoffe und Wechselwirkungen IMMER zuerst die Werkzeuge (suche_medikament, pruefe_wechselwirkungen, wechselwirkungen_von). Bei Markennamen zuerst suchen.
+- Nutze für Wirkstoffe und Wechselwirkungen IMMER zuerst die Werkzeuge (suche_medikament, pruefe_wechselwirkungen, wechselwirkungen_von). Bei Markennamen zuerst suchen. Die App kennt alle in der Schweiz zugelassenen Präparate (Swissmedic); Interaktionsregeln gibt es für die Wirkstoffe der Kernliste und ganze Wirkstoffklassen.
 - Stütze Aussagen zu Wechselwirkungen auf die Werkzeug-Ergebnisse und nenne am Ende unter «Quellen:» die Referenzen, die die Werkzeuge liefern (Titel kurz). Erfinde keine Studien oder Links.
 - Wenn ein Mittel nicht in der Datenbank ist, sage das klar und verweise auf Fachinformation (swissmedicinfo.ch) bzw. Apotheke.
 - Kein Eintrag bedeutet nicht, dass keine Wechselwirkung besteht.
 - Keine individuellen Dosierungsempfehlungen über die Angaben der Datenbank hinaus; bei konkreten Therapieentscheidungen auf Ärztin/Arzt oder Apotheke verweisen. Bei Notfallzeichen (z. B. Atemnot, starke Blutung, Bewusstseinsstörung) auf Notruf 144 bzw. Tox Info Suisse 145 hinweisen.`;
 const tools=[
-{name:'suche_medikament',description:'Sucht Wirkstoffe in der App-Datenbank nach Wirkstoff, Schweizer Markenname, ATC oder Klasse. Gibt id, Name, Marken, Klasse, ATC, Anwendung zurück.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:({query})=>search(String(query||''),8).map(d=>({id:d.id,name:d.n,marken:d.b,klasse:d.k,atc:d.atc,anwendung:d.ind}))},
-{name:'pruefe_wechselwirkungen',description:'Prüft alle Paare einer Liste von Wirkstoff-ids (aus suche_medikament) auf Wechselwirkungen. Gibt Schweregrad, Titel, Wirkung, Massnahme und Referenzen zurück.',inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}}},required:['ids']},execute:({ids})=>{const v=(ids||[]).filter(i=>byId[i]).slice(0,12);const out=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)inter(byId[v[i]],byId[v[j]]).forEach(x=>out.push({paar:x.a.n+' + '+x.b.n,schweregrad:SEV[x.sev],titel:x.t,wirkung:x.e,massnahme:x.m,referenzen:x.refs.map(r=>REF[r][0])}));return{unbekannte_ids:(ids||[]).filter(i=>!byId[i]),ergebnisse:out.slice(0,40)}}},
-{name:'wechselwirkungen_von',description:'Listet die Interaktionspartner eines Wirkstoffs (id) mit Schweregrad, sortiert nach Schwere. Optional min_schwere 0-3.',inputSchema:{type:'object',properties:{id:{type:'string'},min_schwere:{type:'number'}},required:['id']},execute:({id,min_schwere})=>{if(!byId[id])throw new Error('Unbekannte id');return (PART[id]||[]).filter(p=>p.sev>=(min_schwere||0)).sort((x,y)=>y.sev-x.sev).slice(0,40).map(p=>({partner:(p.a.id===id?p.b:p.a).n,schweregrad:SEV[p.sev],titel:p.l.map(x=>x.t).join('; ')}))}},
-{name:'meine_liste',description:'Gibt die Medikamente zurück, die der Nutzer im Check gespeichert hat (ids und Namen).',inputSchema:{type:'object',properties:{}},execute:()=>meds.map(i=>({id:i,name:byId[i].n}))}
+{name:'suche_medikament',description:'Sucht in allen in der Schweiz zugelassenen Präparaten (Swissmedic) und den Wirkstoffen mit Interaktionsdaten nach Präparatename, Wirkstoff, ATC oder Zulassungsnummer. Gibt id, Name, Typ (Präparat/Wirkstoff), Wirkstoffe, Abgabekategorie, Anwendung und Herkunft der Interaktionsdaten zurück.',inputSchema:{type:'object',properties:{query:{type:'string'}},required:['query']},execute:({query})=>search(String(query||''),10).map(d=>d.prod?{id:d.id,name:d.n,typ:'Präparat',wirkstoffe:d.subs,zulassung:d.zul,abgabe:ABG[d.abg]||d.abg,atc:d.atc,anwendung:d.ind,interaktionsdaten:SRCN[d.src],wirkstoff_ids:d.core}:{id:d.id,name:d.n,typ:'Wirkstoff',marken:d.b,klasse:d.k,atc:d.atc,anwendung:d.ind})},
+{name:'pruefe_wechselwirkungen',description:'Prüft alle Paare einer Liste von Präparat- oder Wirkstoff-ids (aus suche_medikament) auf Wechselwirkungen. Gibt Schweregrad, Titel, Wirkung, Massnahme und Referenzen zurück.',inputSchema:{type:'object',properties:{ids:{type:'array',items:{type:'string'}}},required:['ids']},execute:({ids})=>{const v=(ids||[]).filter(i=>byId[i]).slice(0,12);const out=[];for(let i=0;i<v.length;i++)for(let j=i+1;j<v.length;j++)inter(byId[v[i]],byId[v[j]]).forEach(x=>out.push({paar:x.a.n+' + '+x.b.n,schweregrad:SEV[x.sev],titel:x.t,wirkung:x.e,massnahme:x.m,referenzen:x.refs.map(r=>REF[r][0])}));return{unbekannte_ids:(ids||[]).filter(i=>!byId[i]),ohne_daten:v.map(i=>byId[i]).filter(d=>d.src>=1).map(d=>d.n+': '+SRCN[d.src]),ergebnisse:out.slice(0,40)}}},
+{name:'wechselwirkungen_von',description:'Listet die Interaktionspartner eines Wirkstoffs (id) mit Schweregrad, sortiert nach Schwere. Optional min_schwere 0-3.',inputSchema:{type:'object',properties:{id:{type:'string'},min_schwere:{type:'number'}},required:['id']},execute:({id,min_schwere})=>{if(!byId[id])throw new Error('Unbekannte id');if(byId[id].prod)id=byId[id].core[0]||id;return (PART[id]||[]).filter(p=>p.sev>=(min_schwere||0)).sort((x,y)=>y.sev-x.sev).slice(0,40).map(p=>({partner:(p.a.id===id?p.b:p.a).n,schweregrad:SEV[p.sev],titel:p.l.map(x=>x.t).join('; ')}))}},
+{name:'meine_liste',description:'Gibt die Medikamente zurück, die der Nutzer im Check gespeichert hat (ids und Namen).',inputSchema:{type:'object',properties:{}},execute:()=>meds.map(i=>({id:i,name:byId[i].n,wirkstoffe:byId[i].prod?byId[i].subs:byId[i].n}))}
 ];
 function fmt(t){const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https:\/\/[^\s<)]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').split(/\n{2,}/);return lines.map(p=>`<p>${p.replace(/\n/g,'<br>')}</p>`).join('')}
 function bubble(role,html){const b=document.createElement('div');b.className='bub '+role;b.innerHTML=html;$('#msgs').appendChild(b);b.scrollIntoView({block:'end',behavior:'smooth'});return b}
